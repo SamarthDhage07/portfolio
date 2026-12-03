@@ -1,0 +1,356 @@
+---
+interface Props {
+  src?: string;
+}
+
+const { src = '/audio/victory-laps.mp3' } = Astro.props;
+---
+
+<div
+  data-astro-transition-persist="bg-audio"
+  data-bg-audio-root
+  class="fixed bottom-3.5 right-3.5 z-40 sm:bottom-5 sm:right-5"
+  style="bottom: max(0.875rem, env(safe-area-inset-bottom)); right: max(0.875rem, env(safe-area-inset-right));"
+>
+  <audio
+    data-bg-audio
+    src={src}
+    autoplay
+    loop
+    preload="auto"
+    playsinline
+  ></audio>
+
+  <button
+    type="button"
+    data-bg-audio-toggle
+    aria-pressed="false"
+    aria-label="Play background audio"
+    class="group flex cursor-pointer items-center gap-2.5 rounded-full border border-white/15 bg-[#252525]/90 px-3.5 py-2 text-xs font-medium tracking-wide text-neutral-100 shadow-lg backdrop-blur-md transition duration-200 hover:border-[#8eb2ff]/60 hover:bg-[#252525] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8eb2ff]"
+  >
+    <span class="eq-bars" data-eq-bars aria-hidden="true">
+      <span class="eq-bar"></span>
+      <span class="eq-bar"></span>
+      <span class="eq-bar"></span>
+      <span class="eq-bar"></span>
+    </span>
+    <span data-bg-audio-label class="whitespace-nowrap">Sound</span>
+  </button>
+</div>
+
+<style>
+  .eq-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 12px;
+    width: 14px;
+  }
+
+  .eq-bar {
+    display: block;
+    width: 2px;
+    height: 4px;
+    border-radius: 9999px;
+    background-color: #8eb2ff;
+    transition: height 200ms ease, opacity 200ms ease;
+    opacity: 0.6;
+  }
+
+  [data-bg-audio-root].is-playing .eq-bar {
+    opacity: 1;
+    animation: eq-bounce 0.9s ease-in-out infinite alternate;
+  }
+
+  [data-bg-audio-root].is-playing .eq-bar:nth-child(2) {
+    animation-delay: 0.18s;
+  }
+
+  [data-bg-audio-root].is-playing .eq-bar:nth-child(3) {
+    animation-delay: 0.36s;
+  }
+
+  [data-bg-audio-root].is-playing .eq-bar:nth-child(4) {
+    animation-delay: 0.12s;
+  }
+
+  @keyframes eq-bounce {
+    0% {
+      height: 3px;
+    }
+    50% {
+      height: 11px;
+    }
+    100% {
+      height: 6px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-bg-audio-root].is-playing .eq-bar {
+      animation: none;
+      height: 9px;
+    }
+  }
+</style>
+
+<script>
+  const MUTE_KEY = 'samarth-bg-audio-muted';
+  const TARGET_VOLUME = 0.45;
+
+  function initBgAudio() {
+    const root = document.querySelector<HTMLElement>('[data-bg-audio-root]');
+    const audio = root?.querySelector<HTMLAudioElement>('[data-bg-audio]');
+    const toggle = root?.querySelector<HTMLButtonElement>('[data-bg-audio-toggle]');
+    const label = root?.querySelector<HTMLElement>('[data-bg-audio-label]');
+    if (!root || !audio || !toggle || !label) return;
+    if (root.dataset.initialized === 'true') return;
+    root.dataset.initialized = 'true';
+
+    let userMuted = sessionStorage.getItem(MUTE_KEY) === '1';
+    let fadeRaf = 0;
+
+    // Web Audio API beat detector state
+    let audioCtx: AudioContext | null = null;
+    let analyser: AnalyserNode | null = null;
+    let freqData: Uint8Array<ArrayBuffer> | null = null;
+    let sourceConnected = false;
+    let beatRaf = 0;
+    let avgBass = 0;
+    let beatEnv = 0;
+
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const docEl = document.documentElement;
+
+    const resetBeatVars = () => {
+      cancelAnimationFrame(beatRaf);
+      beatRaf = 0;
+      beatEnv = 0;
+      docEl.classList.remove('is-beat-active');
+      docEl.style.setProperty('--beat-x', '0px');
+      docEl.style.setProperty('--beat-y', '0px');
+      docEl.style.setProperty('--beat-s', '1');
+      docEl.style.setProperty('--beat-bump', '0');
+      toggle.style.boxShadow = '';
+    };
+
+    const ensureAnalyserConnected = async () => {
+      if (reducedMotionQuery.matches) return;
+      try {
+        if (!audioCtx) {
+          const Ctx =
+            window.AudioContext ||
+            (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+          if (!Ctx) return;
+          audioCtx = new Ctx();
+        }
+
+        if (audioCtx.state === 'suspended') {
+          await audioCtx.resume();
+        }
+
+        // Only attach createMediaElementSource once AudioContext is actively running
+        // so audio output is never muted by a suspended AudioContext.
+        if (audioCtx.state === 'running' && !sourceConnected) {
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 1024;
+          analyser.smoothingTimeConstant = 0.62;
+          freqData = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
+
+          const srcNode = audioCtx.createMediaElementSource(audio);
+          srcNode.connect(analyser);
+          analyser.connect(audioCtx.destination);
+          sourceConnected = true;
+        }
+      } catch {
+        // Fallback safely without breaking audio playback if Web Audio is blocked
+      }
+    };
+
+    const startBeatLoop = () => {
+      if (reducedMotionQuery.matches || audio.paused || document.hidden) {
+        resetBeatVars();
+        return;
+      }
+      if (!analyser || !freqData || !sourceConnected) return;
+      if (beatRaf) return;
+
+      docEl.classList.add('is-beat-active');
+
+      const step = (now: number) => {
+        if (audio.paused || document.hidden || reducedMotionQuery.matches || !analyser || !freqData) {
+          resetBeatVars();
+          return;
+        }
+
+        analyser.getByteFrequencyData(freqData);
+
+        // Focus on low kick / sub-bass bins (~45–150 Hz) + punch (~150–250 Hz)
+        const lowBass = (freqData[1] + freqData[2] + freqData[3]) / (3 * 255);
+        const midKick = (freqData[4] + freqData[5]) / (2 * 255);
+        const instant = lowBass * 0.74 + midKick * 0.26;
+
+        avgBass = avgBass === 0 ? instant : avgBass * 0.9 + instant * 0.1;
+
+        // Detect bass beat transient above rolling baseline
+        const delta = Math.max(0, instant - avgBass * 1.06);
+        const kick = Math.min(1, delta * 5.4);
+        beatEnv = Math.max(kick, beatEnv * 0.81);
+
+        if (beatEnv > 0.03) {
+          const vibX = Math.sin(now * 0.044) * beatEnv * 1.35;
+          const vibY = Math.cos(now * 0.058) * beatEnv * 1.55;
+          const scalePulse = 1 + beatEnv * 0.003;
+          const bgBump = beatEnv * 0.0038;
+
+          docEl.style.setProperty('--beat-x', `${vibX.toFixed(2)}px`);
+          docEl.style.setProperty('--beat-y', `${vibY.toFixed(2)}px`);
+          docEl.style.setProperty('--beat-s', scalePulse.toFixed(5));
+          docEl.style.setProperty('--beat-bump', bgBump.toFixed(5));
+          toggle.style.boxShadow = `0 0 ${Math.round(8 + beatEnv * 14)}px rgba(142, 178, 255, ${(0.18 + beatEnv * 0.34).toFixed(2)})`;
+        } else {
+          docEl.style.setProperty('--beat-x', '0px');
+          docEl.style.setProperty('--beat-y', '0px');
+          docEl.style.setProperty('--beat-s', '1');
+          docEl.style.setProperty('--beat-bump', '0');
+          toggle.style.boxShadow = '';
+        }
+
+        beatRaf = requestAnimationFrame(step);
+      };
+
+      beatRaf = requestAnimationFrame(step);
+    };
+
+    const fadeVolumeTo = (target: number, durationMs = 700) => {
+      cancelAnimationFrame(fadeRaf);
+      const startVol = audio.volume;
+      const startTime = performance.now();
+      const tick = (now: number) => {
+        const progress = Math.min(1, (now - startTime) / durationMs);
+        audio.volume = startVol + (target - startVol) * progress;
+        if (progress < 1) {
+          fadeRaf = requestAnimationFrame(tick);
+        }
+      };
+      fadeRaf = requestAnimationFrame(tick);
+    };
+
+    const updateUI = (playing: boolean) => {
+      root.classList.toggle('is-playing', playing);
+      toggle.setAttribute('aria-pressed', playing ? 'true' : 'false');
+      if (playing) {
+        label.textContent = 'Sound On';
+        toggle.setAttribute('aria-label', 'Mute background audio');
+      } else if (userMuted) {
+        label.textContent = 'Sound Off';
+        toggle.setAttribute('aria-label', 'Play background audio');
+      } else {
+        label.textContent = 'Tap for Sound';
+        toggle.setAttribute('aria-label', 'Play background audio');
+      }
+    };
+
+    const tryPlay = async () => {
+      if (userMuted) {
+        updateUI(false);
+        resetBeatVars();
+        return false;
+      }
+      try {
+        await ensureAnalyserConnected();
+        audio.muted = false;
+        if (audio.paused) {
+          audio.volume = 0;
+          await audio.play();
+          fadeVolumeTo(TARGET_VOLUME);
+        } else {
+          audio.volume = TARGET_VOLUME;
+        }
+        updateUI(true);
+        startBeatLoop();
+        return true;
+      } catch {
+        updateUI(false);
+        resetBeatVars();
+        return false;
+      }
+    };
+
+    // Unlock audio + Web Audio analyser on first user gesture anywhere on page
+    const unlockEvents = ['pointerdown', 'touchstart', 'keydown'] as const;
+    const onFirstGesture = (e: Event) => {
+      if (e.target instanceof Node && toggle.contains(e.target)) return;
+      cleanupGestureListeners();
+      if (!userMuted) {
+        void tryPlay();
+      }
+    };
+
+    const cleanupGestureListeners = () => {
+      unlockEvents.forEach((evt) =>
+        window.removeEventListener(evt, onFirstGesture, { capture: true }),
+      );
+    };
+
+    unlockEvents.forEach((evt) =>
+      window.addEventListener(evt, onFirstGesture, { passive: true, capture: true }),
+    );
+
+    toggle.addEventListener('click', () => {
+      cleanupGestureListeners();
+      if (audio.paused) {
+        userMuted = false;
+        sessionStorage.setItem(MUTE_KEY, '0');
+        void tryPlay();
+      } else {
+        userMuted = true;
+        sessionStorage.setItem(MUTE_KEY, '1');
+        cancelAnimationFrame(fadeRaf);
+        audio.pause();
+        resetBeatVars();
+        updateUI(false);
+      }
+    });
+
+    audio.addEventListener('play', () => {
+      updateUI(true);
+      void ensureAnalyserConnected().then(startBeatLoop);
+    });
+
+    audio.addEventListener('pause', () => {
+      resetBeatVars();
+      updateUI(false);
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        resetBeatVars();
+      } else if (!audio.paused && !userMuted) {
+        startBeatLoop();
+      }
+    });
+
+    reducedMotionQuery.addEventListener('change', (ev) => {
+      if (ev.matches) {
+        resetBeatVars();
+      } else if (!audio.paused && !userMuted) {
+        startBeatLoop();
+      }
+    });
+
+    // Attempt immediate autoplay now and once again after preloader reveals the Hero
+    void tryPlay();
+    window.addEventListener(
+      'samarth:hero-ready',
+      () => {
+        if (!userMuted && audio.paused) {
+          void tryPlay();
+        }
+      },
+      { once: true },
+    );
+  }
+
+  document.addEventListener('astro:page-load', initBgAudio);
+</script>

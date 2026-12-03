@@ -1,0 +1,249 @@
+---
+import { siteContent } from '../data/content';
+
+const heroBg = siteContent.hero.backgroundImage;
+const displayChars = 'SAMARTH'.split('');
+---
+
+<section
+  id="top"
+  data-hero-section
+  aria-label="Introduction"
+  class="relative z-1 h-svh min-h-[460px] w-full overflow-hidden bg-[#0e1010]"
+>
+  <h1 class="sr-only">
+    {siteContent.meta.ownerName} — {siteContent.hero.tagline}
+  </h1>
+
+  {/* Full-screen portrait + crisp vector SAMARTH wordmark + animated white signature */}
+  <div
+    data-hero-stage
+    class="relative h-full w-full will-change-transform origin-center"
+  >
+    <img
+      data-hero-bg
+      src={heroBg.src}
+      alt={heroBg.alt}
+      width={heroBg.width}
+      height={heroBg.height}
+      loading="eager"
+      decoding="sync"
+      fetchpriority="high"
+      class="block h-full w-full object-cover object-[50%_22%]"
+    />
+
+    {/* Subtle lower vignette so red display type & white signature read crisply */}
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] bg-gradient-to-t from-black/45 via-black/10 to-transparent"
+    ></div>
+
+    {/* Editorial red SAMARTH wordmark + overlaid animated white cursive signature */}
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute bottom-[13%] left-1/2 z-10 inline-flex max-w-[94vw] -translate-x-1/2 items-center justify-center select-none sm:bottom-[10%]"
+    >
+      <div
+        data-hero-wordmark
+        class="flex items-center justify-center whitespace-nowrap text-center uppercase text-[#cc1c15] drop-shadow-[0_10px_28px_rgba(0,0,0,0.45)]"
+        style="font-family: 'Anton', Impact, var(--font-clash), sans-serif; font-size: clamp(3.35rem, 16.5vw, 11.5rem); line-height: 0.86; letter-spacing: 0.012em;"
+      >
+        {displayChars.map((ch) => (
+          <span class="inline-block overflow-hidden py-[0.04em]">
+            <span data-hero-char class="inline-block will-change-transform">
+              {ch}
+            </span>
+          </span>
+        ))}
+      </div>
+
+      {/* White handwritten "Smarth" signature animating smoothly across the wordmark */}
+      <div class="pointer-events-none absolute left-1/2 top-1/2 z-20 aspect-[180/135] w-[47%] -translate-x-1/2 -translate-y-[47%]">
+        <svg
+          data-hero-signature
+          viewBox="0 0 180 135"
+          preserveAspectRatio="xMidYMid meet"
+          class="h-full w-full overflow-visible"
+        >
+        <g
+          fill="none"
+          stroke="#ffffff"
+          stroke-width="2.15"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          style="filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.36));"
+        >
+          {/* Ornate capital S loop & under-belly sweep */}
+          <path
+            data-sig-stroke="1"
+            d="M55 55 C53 78, 41 120, 27 127 C20 128, 16 118, 15 98 C14 63, 13 22, 10 6 C8 4, 5 7, 6 18 C9 40, 23 58, 47 69 C65 78, 70 89, 61 99 C50 107, 25 110, 21 107 C25 101, 51 89, 68 83"
+          />
+          {/* Inner flourish & "marth" cursive wordmark */}
+          <path
+            data-sig-stroke="2"
+            d="M39 84 C36 81, 44 70, 47 64 C51 72, 59 84, 67 90 C68 80, 69 74, 70 75 C70 81, 69 86, 71 85 C73 79, 75 73, 76 74 C77 80, 77 84, 79 83 C81 77, 82 72, 83 73 C84 80, 85 83, 89 80 C95 73, 100 66, 103 65 C98 64, 93 71, 93 78 C94 81, 100 79, 103 72 C105 66, 105 66, 105 74 C106 78, 110 75, 114 67 C115 62, 115 58, 118 59 C120 61, 119 67, 122 69 C125 70, 129 61, 134 47 C137 38, 138 35, 138 35 C136 47, 134 59, 135 65 C137 68, 143 60, 147 45 C150 37, 151 33, 151 33 C148 46, 145 59, 146 64 C149 56, 152 50, 154 51 C154 58, 156 63, 162 63 C167 63, 171 59, 174 55"
+          />
+          {/* "t" crossbar */}
+          <path
+            data-sig-stroke="3"
+            d="M120 47 C130 42, 143 39, 155 38"
+          />
+        </g>
+      </svg>
+      </div>
+    </div>
+  </div>
+
+  {/* Subtle darkening scrim as the dark About sheet slides over the Hero */}
+  <div
+    data-hero-scrim
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-0 z-20 bg-neutral-900 opacity-0 will-change-[opacity]"
+  ></div>
+</section>
+
+<script>
+  import gsap from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  let ctx: gsap.Context | undefined;
+
+  function initHero() {
+    ctx?.revert();
+
+    const heroSection = document.querySelector<HTMLElement>('[data-hero-section]');
+    const heroStage = document.querySelector<HTMLElement>('[data-hero-stage]');
+    const heroScrim = document.querySelector<HTMLElement>('[data-hero-scrim]');
+    const heroBg = document.querySelector<HTMLElement>('[data-hero-bg]');
+    const heroChars = Array.from(document.querySelectorAll<HTMLElement>('[data-hero-char]'));
+    const sigPaths = Array.from(
+      document.querySelectorAll<SVGPathElement>('[data-hero-signature] [data-sig-stroke]'),
+    );
+    const aboutSection = document.getElementById('about');
+    if (!heroSection || !heroStage) return;
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      gsap.set([heroStage, heroBg, ...heroChars], { clearProps: 'all', opacity: 1, yPercent: 0 });
+      sigPaths.forEach((p) => {
+        const len = p.getTotalLength();
+        p.style.strokeDasharray = `${len}`;
+        p.style.strokeDashoffset = '0';
+      });
+      if (heroScrim) gsap.set(heroScrim, { opacity: 0 });
+      return;
+    }
+
+    ctx = gsap.context(() => {
+      const introTl = gsap.timeline({ paused: true });
+
+      if (heroBg) {
+        introTl.fromTo(
+          heroBg,
+          { opacity: 0 },
+          { opacity: 1, duration: 0.65, ease: 'power2.out' },
+        );
+      }
+
+      if (heroChars.length > 0) {
+        gsap.set(heroChars, { yPercent: 108, opacity: 0 });
+        introTl.to(
+          heroChars,
+          {
+            yPercent: 0,
+            opacity: 1,
+            duration: 0.72,
+            stagger: 0.045,
+            ease: 'power3.out',
+          },
+          heroBg ? '>-0.35' : 0,
+        );
+      }
+
+      if (sigPaths.length > 0) {
+        const durations = [0.85, 1.35, 0.28];
+        const eases = ['power2.inOut', 'power1.inOut', 'power2.out'];
+
+        sigPaths.forEach((path, idx) => {
+          const len = path.getTotalLength();
+          gsap.set(path, {
+            strokeDasharray: len,
+            strokeDashoffset: len,
+          });
+          introTl.to(
+            path,
+            {
+              strokeDashoffset: 0,
+              duration: durations[idx] ?? 0.6,
+              ease: eases[idx] ?? 'power2.out',
+            },
+            idx === 0 ? '>-0.25' : '>-0.06',
+          );
+        });
+      }
+
+      const startHero = () => introTl.play();
+      if ((window as Window & { __samarthPreloaderDone?: boolean }).__samarthPreloaderDone) {
+        startHero();
+      } else {
+        window.addEventListener('samarth:hero-ready', startHero, { once: true });
+      }
+
+      // Overlap curtain scroll transition: pin Hero while dark About sheet glides over it
+      if (aboutSection) {
+        ScrollTrigger.create({
+          trigger: heroSection,
+          start: 'bottom bottom',
+          end: () => `+=${window.innerHeight}`,
+          pin: true,
+          pinSpacing: false,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+        });
+
+        const overlapTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: aboutSection,
+            start: 'top bottom',
+            end: 'top top',
+            scrub: true,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        const aboutRadiusTarget = aboutSection.querySelector<HTMLElement>('[data-about-bg]') || aboutSection;
+
+        overlapTl
+          .fromTo(
+            heroStage,
+            { scale: 1, y: 0, opacity: 1 },
+            { scale: 0.94, y: -28, opacity: 0.35, ease: 'none' },
+            0,
+          )
+          .fromTo(
+            aboutRadiusTarget,
+            { borderTopLeftRadius: '36px', borderTopRightRadius: '36px' },
+            { borderTopLeftRadius: '0px', borderTopRightRadius: '0px', ease: 'none' },
+            0,
+          );
+
+        if (heroScrim) {
+          overlapTl.fromTo(
+            heroScrim,
+            { opacity: 0 },
+            { opacity: 0.45, ease: 'none' },
+            0,
+          );
+        }
+      }
+    });
+  }
+
+  document.addEventListener('astro:page-load', initHero);
+  document.addEventListener('astro:before-swap', () => {
+    ctx?.revert();
+    ctx = undefined;
+  });
+</script>

@@ -1,0 +1,293 @@
+---
+import { siteContent } from '../data/content';
+import MediaSlot from './MediaSlot.astro';
+
+const { eyebrow, headline, intro, items } = siteContent.achievements;
+---
+
+<section
+  id="achievements"
+  aria-labelledby="achievements-heading"
+  class="relative border-t border-neutral-900/12 px-site-margin py-section-high"
+>
+  <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-[5] bg-neutral-100"></div>
+
+  <div class="relative z-20">
+    <div class="grid grid-cols-12 gap-gutter pb-10 sm:pb-14" data-reveal-block>
+    <div class="col-span-12 lg:col-span-6">
+      <p class="type-author-semibold-14 mb-3 text-neutral-700">
+        {eyebrow}
+      </p>
+      <h2 id="achievements-heading" class="type-clash-semibold-xl text-neutral-900">
+        {headline}
+      </h2>
+    </div>
+    <div class="col-span-12 flex items-end lg:col-span-5 lg:col-start-8">
+      <p class="type-author-medium-18 max-w-[50ch]">
+        {intro}
+      </p>
+    </div>
+  </div>
+
+  {/* Responsive grid of achievement cards */}
+  <ul
+    class="grid grid-cols-1 gap-gutter sm:grid-cols-2 lg:grid-cols-3"
+    aria-label="Achievements"
+  >
+    {
+      items.map((item, idx) => (
+        <li
+          data-reveal-block
+          class="flex flex-col rounded-lg bg-neutral-900/5 p-4 sm:p-5 transition-colors duration-300 hover:bg-neutral-900/[0.08]"
+        >
+          <button
+            type="button"
+            data-achievement-trigger
+            data-index={idx}
+            aria-label={`Open full image for ${item.title} (${item.year})`}
+            class="group block w-full cursor-pointer overflow-hidden rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+          >
+            <MediaSlot
+              slot={item.media}
+              loading="lazy"
+              grayscaleReveal={true}
+              touchRevealOnView={true}
+              decorativePlaceholder={true}
+            />
+          </button>
+
+          <div class="mt-4 flex items-center justify-between gap-3">
+            <span class="rounded-sm border border-neutral-900/20 bg-neutral-100 px-2.5 py-0.5 font-author text-xs font-semibold tracking-[0.05em] uppercase text-neutral-900">
+              {item.label}
+            </span>
+            <span class="font-clash text-sm font-semibold tabular-nums text-neutral-700">
+              {item.year}
+            </span>
+          </div>
+
+          <h3 class="type-author-semibold-24 mt-3 text-neutral-900">
+            {item.title}
+          </h3>
+          <p class="type-author-medium-18 mt-1.5 line-clamp-2">
+            {item.description}
+          </p>
+        </li>
+      ))
+    }
+  </ul>
+
+  {/* Achievement Lightbox Modal with caption + left/right navigation */}
+  <dialog
+    id="achievements-lightbox"
+    data-lenis-prevent
+    aria-labelledby="ach-lb-title"
+    class="m-auto w-[min(94vw,64rem)] rounded-lg border border-neutral-100/15 bg-neutral-900 p-0 text-neutral-100 shadow-2xl backdrop:bg-black/80 backdrop:backdrop-blur-xs"
+  >
+    <div class="flex flex-col">
+      <div class="flex items-center justify-between gap-4 border-b border-neutral-100/15 px-5 py-3.5">
+        <div class="flex items-center gap-3">
+          <span
+            id="ach-lb-label"
+            class="rounded-sm bg-neutral-100/15 px-2.5 py-0.5 font-author text-xs font-semibold tracking-[0.05em] uppercase text-neutral-100"
+          ></span>
+          <span id="ach-lb-year" class="font-clash text-sm font-semibold tabular-nums text-neutral-100/75"></span>
+          <span id="ach-lb-counter" class="font-author text-xs tabular-nums text-neutral-100/55"></span>
+        </div>
+
+        <button
+          type="button"
+          id="ach-lb-close"
+          aria-label="Close lightbox"
+          class="cursor-pointer rounded-sm border border-neutral-100/25 px-3 py-1.5 font-author text-xs font-semibold uppercase tracking-[0.05em] text-neutral-100 transition-colors hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-100"
+        >
+          Close (Esc)
+        </button>
+      </div>
+
+      <div class="relative aspect-[4/3] max-h-[68svh] w-full bg-black/90 flex items-center justify-center overflow-hidden">
+        <img
+          id="ach-lb-img"
+          src=""
+          alt=""
+          class="hidden h-full w-full object-contain"
+        />
+        <div
+          id="ach-lb-placeholder"
+          class="flex h-full w-full flex-col items-center justify-center gap-3 p-8 text-center"
+        >
+          <span class="rounded-sm bg-neutral-100/12 px-3 py-1 font-author text-xs font-semibold tracking-[0.06em] uppercase text-neutral-100">
+            Achievement Photo Slot
+          </span>
+          <p id="ach-lb-path" class="font-mono text-sm text-neutral-100/85"></p>
+          <p class="max-w-[44ch] font-author text-sm text-neutral-100/60">
+            Drop your photo into <code class="text-neutral-100">/public/images/achievements/</code> and set its <code class="text-neutral-100">src</code> in <code class="text-neutral-100">src/data/content.ts</code>.
+          </p>
+        </div>
+
+        {/* Left / Right navigation arrows */}
+        <button
+          type="button"
+          id="ach-lb-prev"
+          aria-label="Previous achievement"
+          class="absolute top-1/2 left-3 -translate-y-1/2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-neutral-100/25 bg-neutral-900/80 text-neutral-100 transition-colors hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-100"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          id="ach-lb-next"
+          aria-label="Next achievement"
+          class="absolute top-1/2 right-3 -translate-y-1/2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-neutral-100/25 bg-neutral-900/80 text-neutral-100 transition-colors hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-100"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="border-t border-neutral-100/15 px-5 py-4">
+        <h3 id="ach-lb-title" class="type-author-semibold-18 text-neutral-100"></h3>
+        <p id="ach-lb-caption" class="mt-1 font-author text-sm text-neutral-100/75"></p>
+      </div>
+    </div>
+  </dialog>
+
+  <script
+    type="application/json"
+    id="achievements-data"
+    set:html={JSON.stringify(items)}
+  />
+  </div>
+</section>
+
+<script>
+  interface AchievementEntry {
+    id: string;
+    title: string;
+    year: string;
+    description: string;
+    label: string;
+    media: {
+      src: string;
+      placeholderPath: string;
+      alt: string;
+    };
+  }
+
+  let achController: AbortController | undefined;
+
+  function initAchievementsLightbox() {
+    achController?.abort();
+    const controller = new AbortController();
+    achController = controller;
+    const { signal } = controller;
+
+    const dataEl = document.getElementById('achievements-data');
+    const modal = document.getElementById('achievements-lightbox') as HTMLDialogElement | null;
+    if (!dataEl || !modal) return;
+
+    let items: AchievementEntry[] = [];
+    try {
+      items = JSON.parse(dataEl.textContent || '[]');
+    } catch {
+      return;
+    }
+    if (!items.length) return;
+
+    const imgEl = document.getElementById('ach-lb-img') as HTMLImageElement | null;
+    const placeholderEl = document.getElementById('ach-lb-placeholder');
+    const pathEl = document.getElementById('ach-lb-path');
+    const titleEl = document.getElementById('ach-lb-title');
+    const captionEl = document.getElementById('ach-lb-caption');
+    const labelEl = document.getElementById('ach-lb-label');
+    const yearEl = document.getElementById('ach-lb-year');
+    const counterEl = document.getElementById('ach-lb-counter');
+    const prevBtn = document.getElementById('ach-lb-prev');
+    const nextBtn = document.getElementById('ach-lb-next');
+    const closeBtn = document.getElementById('ach-lb-close');
+
+    let currentIdx = 0;
+    let lastTrigger: HTMLElement | null = null;
+
+    const renderItem = (idx: number) => {
+      currentIdx = ((idx % items.length) + items.length) % items.length;
+      const item = items[currentIdx];
+      if (!item) return;
+
+      if (labelEl) labelEl.textContent = item.label;
+      if (yearEl) yearEl.textContent = item.year;
+      if (counterEl) {
+        counterEl.textContent = `${String(currentIdx + 1).padStart(2, '0')} / ${String(items.length).padStart(2, '0')}`;
+      }
+      if (titleEl) titleEl.textContent = item.title;
+      if (captionEl) captionEl.textContent = item.description;
+
+      const hasSrc = Boolean(item.media.src && item.media.src.trim().length > 0);
+      if (hasSrc && imgEl && placeholderEl) {
+        placeholderEl.classList.add('hidden');
+        imgEl.classList.remove('hidden');
+        imgEl.src = item.media.src;
+        imgEl.alt = item.media.alt;
+      } else if (imgEl && placeholderEl) {
+        imgEl.classList.add('hidden');
+        imgEl.removeAttribute('src');
+        placeholderEl.classList.remove('hidden');
+        if (pathEl) pathEl.textContent = item.media.placeholderPath;
+      }
+    };
+
+    const closeModal = () => {
+      if (!modal.open) return;
+      modal.close();
+      lastTrigger?.focus({ preventScroll: true });
+    };
+
+    const triggers = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-achievement-trigger]'),
+    );
+    triggers.forEach((btn) => {
+      btn.addEventListener(
+        'click',
+        () => {
+          lastTrigger = btn;
+          const idx = Number(btn.dataset.index || '0');
+          renderItem(idx);
+          modal.showModal();
+        },
+        { signal },
+      );
+    });
+
+    prevBtn?.addEventListener('click', () => renderItem(currentIdx - 1), { signal });
+    nextBtn?.addEventListener('click', () => renderItem(currentIdx + 1), { signal });
+    closeBtn?.addEventListener('click', closeModal, { signal });
+    modal.addEventListener(
+      'click',
+      (e) => {
+        if (e.target === modal) closeModal();
+      },
+      { signal },
+    );
+    modal.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          renderItem(currentIdx - 1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          renderItem(currentIdx + 1);
+        }
+      },
+      { signal },
+    );
+  }
+
+  document.addEventListener('astro:page-load', initAchievementsLightbox);
+  document.addEventListener('astro:before-swap', () => {
+    achController?.abort();
+  });
+</script>

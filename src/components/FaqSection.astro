@@ -1,0 +1,319 @@
+---
+import { siteContent } from '../data/content';
+import MediaSlot from './MediaSlot.astro';
+
+const { headline, visual, items } = siteContent.faq;
+---
+
+<section
+  id="faq"
+  data-dark-reveal
+  aria-labelledby="faq-heading"
+  class="relative flex min-h-svh items-center px-site-margin py-section-high text-neutral-100"
+>
+  <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-[4] bg-neutral-100"></div>
+  <div
+    data-dark-background
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-0 z-[5] origin-top bg-neutral-900"
+  ></div>
+
+  <div class="relative z-20 mx-auto grid w-full max-w-none grid-cols-12 gap-gutter">
+    <div class="col-span-12 grid grid-cols-1 gap-x-gutter gap-y-10 lg:col-span-10 lg:col-start-2 lg:grid-cols-10">
+      <div
+        data-dark-item
+        class="hidden overflow-hidden rounded-lg bg-neutral-900 lg:col-span-4 lg:block"
+      >
+        <MediaSlot
+          slot={visual}
+          loading="lazy"
+          grayscaleReveal={true}
+          showPathHint={true}
+        />
+      </div>
+
+      <div class="min-w-0 lg:col-span-6">
+        <h2 id="faq-heading" data-dark-item="text" class="type-clash-semibold-32 mb-5 overflow-hidden">
+          <span data-reveal-inner class="block">{headline}</span>
+        </h2>
+
+        <ul data-faq data-dark-item="stagger" class="space-y-2">
+          {
+            items.map((item, idx) => (
+              <li
+                data-dark-child
+                data-faq-item
+                class="rounded-lg border border-neutral-700 transition-colors duration-500 ease-in-out motion-reduce:transition-none hover:bg-neutral-100/5 has-[:focus-visible]:bg-neutral-100/5"
+              >
+                <h3>
+                  <button
+                    type="button"
+                    id={`faq-trigger-${idx}`}
+                    data-faq-trigger
+                    aria-expanded="false"
+                    aria-controls={`faq-panel-${idx}`}
+                    class="type-author-semibold-16 flex w-full cursor-pointer items-center justify-between gap-6 px-5 py-3.5 text-left text-neutral-100 transition-[padding] duration-300 ease-in-out motion-reduce:transition-none aria-expanded:pt-5 aria-expanded:pb-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-100"
+                  >
+                    <span>{item.question}</span>
+                    <span aria-hidden="true" class="relative h-2.5 w-2.5 shrink-0">
+                      <span class="absolute top-1/2 left-0 h-px w-full -translate-y-1/2 bg-current" />
+                      <span
+                        data-faq-icon-v
+                        class="absolute top-0 left-1/2 h-full w-px -translate-x-1/2 bg-current transition-transform duration-300 ease-in-out motion-reduce:transition-none"
+                      />
+                    </span>
+                  </button>
+                </h3>
+                <div
+                  id={`faq-panel-${idx}`}
+                  role="region"
+                  aria-labelledby={`faq-trigger-${idx}`}
+                  data-faq-panel
+                  class="grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none"
+                >
+                  <div class="overflow-hidden">
+                    <p class="type-author-medium-18 max-w-[60ch] px-5 pb-5 !text-neutral-100/75">
+                      {item.answer}
+                    </p>
+                  </div>
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    [data-dark-reveal] [data-dark-item],
+    [data-dark-reveal] [data-dark-child] {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+</style>
+
+<script>
+  import gsap from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  let darkCtx: gsap.MatchMedia | undefined;
+
+  function initFaqAndDarkReveal() {
+    darkCtx?.revert();
+    darkCtx = undefined;
+
+    // 1) FAQ accordion logic (single open panel at a time + inert management)
+    const faqRoot = document.querySelector<HTMLElement>('[data-faq]');
+    if (faqRoot && !faqRoot.dataset.faqReady) {
+      faqRoot.dataset.faqReady = 'true';
+      const items = Array.from(faqRoot.querySelectorAll<HTMLElement>('[data-faq-item]'));
+      const darkParent = faqRoot.closest('[data-dark-reveal]');
+
+      let refreshUntil = 0;
+      let rafId = 0;
+      const syncScrollTrigger = () => {
+        if (darkParent) {
+          ScrollTrigger.getAll()
+            .filter((st) => st.trigger === darkParent && !st.pin)
+            .forEach((st) => st.refresh());
+          ScrollTrigger.update();
+        }
+      };
+      const scheduleRefresh = () => {
+        refreshUntil = performance.now() + 450;
+        if (rafId) return;
+        const tick = () => {
+          syncScrollTrigger();
+          if (performance.now() < refreshUntil) {
+            rafId = requestAnimationFrame(tick);
+            return;
+          }
+          rafId = 0;
+          ScrollTrigger.refresh();
+        };
+        rafId = requestAnimationFrame(tick);
+      };
+
+      const setExpanded = (item: HTMLElement, open: boolean) => {
+        const btn = item.querySelector<HTMLButtonElement>('[data-faq-trigger]');
+        const panel = item.querySelector<HTMLElement>('[data-faq-panel]');
+        const iconV = item.querySelector<HTMLElement>('[data-faq-icon-v]');
+        if (!btn || !panel) return false;
+        const wasOpen = btn.getAttribute('aria-expanded') === 'true';
+        btn.setAttribute('aria-expanded', String(open));
+        panel.classList.toggle('grid-rows-[1fr]', open);
+        panel.classList.toggle('grid-rows-[0fr]', !open);
+        iconV?.classList.toggle('rotate-90', open);
+        panel.inert = !open;
+        return wasOpen !== open;
+      };
+
+      items.forEach((item) => setExpanded(item, false));
+      items.forEach((item) => {
+        const trigger = item.querySelector<HTMLButtonElement>('[data-faq-trigger]');
+        trigger?.addEventListener('click', () => {
+          const isOpen = trigger.getAttribute('aria-expanded') === 'true';
+          let changed = false;
+          for (const other of items) {
+            if (setExpanded(other, other === item && !isOpen)) changed = true;
+          }
+          if (changed) scheduleRefresh();
+        });
+      });
+    }
+
+    // 2) DarkReveal clip-path & content reveal (matching jeppesen.dev DarkReveal.js)
+    const sections = document.querySelectorAll<HTMLElement>('[data-dark-reveal]');
+    if (!sections.length) return;
+
+    const mm = gsap.matchMedia();
+    darkCtx = mm;
+
+    sections.forEach((section) => {
+      const bg = section.querySelector<HTMLElement>('[data-dark-background]');
+      if (!bg) return;
+
+      const items = Array.from(section.querySelectorAll<HTMLElement>('[data-dark-item]')).filter(
+        (el) => el.closest('[data-dark-reveal]') === section,
+      );
+
+      mm.add({ motion: '(prefers-reduced-motion: no-preference)' }, (context) => {
+        if (!context.conditions?.motion) return;
+
+        let bgH = 1;
+        let secH = 1;
+        let baseScaleX = 1;
+        let growDist = 1;
+        let totalDist = 1;
+        let leadDist = 0;
+
+        gsap.set(bg, {
+          height: '100lvh',
+          scaleX: 1,
+          scaleY: 1,
+          transformOrigin: '50% 0%',
+          willChange: 'transform',
+        });
+        gsap.set(section, { clipPath: 'inset(0px 0% 0px 0%)' });
+
+        const setScaleX = gsap.quickSetter(bg, 'scaleX');
+        const setScaleY = gsap.quickSetter(bg, 'scaleY');
+        const setClip = gsap.quickSetter(section, 'clipPath');
+        let lastClip = '';
+        const clamp01 = gsap.utils.clamp(0, 1);
+        const easeOut = gsap.parseEase('power2.out');
+        const easeSine = gsap.parseEase('sine.inOut');
+
+        const measure = () => {
+          const cs = getComputedStyle(section);
+          const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+          bgH = Math.max(1, bg.offsetHeight);
+          secH = Math.max(1, section.offsetHeight);
+          const bgW = Math.max(1, bg.offsetWidth);
+          baseScaleX = clamp01((bgW - pad) / bgW);
+          growDist = bgH * 0.55;
+          totalDist = growDist + Math.max(0, secH - bgH);
+          leadDist = bgH * 0.2;
+        };
+
+        const update = (st: ScrollTrigger) => {
+          const scrollDelta = gsap.utils.clamp(0, leadDist + totalDist, st.scroll() - st.start);
+          const leadProg = leadDist > 0 ? easeSine(clamp01(scrollDelta / leadDist)) : 1;
+          const afterLead = scrollDelta - leadDist;
+          const growProg = clamp01(afterLead / growDist);
+          const widthEase = easeOut(clamp01(growProg / 0.2));
+          const sx = baseScaleX + (1 - baseScaleX) * widthEase;
+          const curH = afterLead <= growDist ? 4 + (bgH - 4) * growProg : Math.min(secH, bgH + afterLead - growDist);
+
+          setScaleX(sx);
+          setScaleY(curH / bgH);
+
+          const leftPct = ((1 - sx) / 2) * 100;
+          const rightPct = leftPct + (1 - leadProg) * sx * 100;
+          const bottomPx = Math.max(0, secH - curH);
+          const clip = `inset(0px ${rightPct.toFixed(2)}% ${Math.round(bottomPx)}px ${leftPct.toFixed(2)}%)`;
+          if (clip !== lastClip) {
+            lastClip = clip;
+            setClip(clip);
+          }
+        };
+
+        measure();
+        const st = ScrollTrigger.create({
+          trigger: section,
+          start: () => `top ${growDist + leadDist}px`,
+          end: () => `+=${leadDist + totalDist}`,
+          onRefreshInit: measure,
+          onRefresh: update,
+          onUpdate: update,
+        });
+        update(st);
+
+        if (!items.length) return;
+
+        const revealTl = gsap.timeline({
+          paused: true,
+          defaults: { duration: 0.6, ease: 'power2.out' },
+        });
+        let offset = 0;
+
+        items.forEach((item) => {
+          const mode = item.dataset.darkItem;
+          if (mode === 'text') {
+            const inner = item.querySelector('[data-reveal-inner]');
+            revealTl.set(item, { autoAlpha: 1, immediateRender: false }, offset);
+            if (inner) {
+              revealTl.fromTo(
+                inner,
+                { yPercent: 110 },
+                { yPercent: 0, duration: 0.75, ease: 'power3.out' },
+                offset,
+              );
+            }
+            offset += 0.16;
+            return;
+          }
+
+          if (mode === 'stagger') {
+            const children = Array.from(item.querySelectorAll<HTMLElement>('[data-dark-child]')).filter(
+              (c) => c.closest('[data-dark-item]') === item,
+            );
+            revealTl.set(item, { autoAlpha: 1, immediateRender: false }, offset);
+            if (children.length) {
+              revealTl.fromTo(
+                children,
+                { autoAlpha: 0, y: 24 },
+                { autoAlpha: 1, y: 0, stagger: 0.07 },
+                offset,
+              );
+            }
+            offset += 0.16;
+            return;
+          }
+
+          revealTl.fromTo(item, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0 }, offset);
+          offset += 0.16;
+        });
+
+        ScrollTrigger.create({
+          trigger: section,
+          animation: revealTl,
+          start: () => `top ${Math.max(240, growDist * 0.65)}px`,
+          once: true,
+        });
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', initFaqAndDarkReveal);
+  document.addEventListener('astro:before-swap', () => {
+    darkCtx?.revert();
+    darkCtx = undefined;
+  });
+</script>

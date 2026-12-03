@@ -1,0 +1,57 @@
+---
+import type { StatChip } from '../data/content';
+
+interface Props {
+  items: StatChip[];
+  ariaLabel?: string;
+  duration?: string;
+  repeats?: number;
+  class?: string;
+  chipVariant?: 'cream' | 'subtle';
+}
+
+const {
+  items,
+  ariaLabel = 'Highlights',
+  duration = '36s',
+  repeats = 4,
+  class: className = '',
+  chipVariant = 'cream',
+} = Astro.props;
+
+const cloneGroups = Array.from({ length: Math.max(1, repeats - 1) });
+const pillBg = chipVariant === 'cream' ? 'bg-neutral-100' : 'bg-neutral-200';
+---
+
+<div
+  class={`proof-strip block min-w-0 overflow-hidden ${className}`}
+  style={`--proof-duration: ${duration};`}
+>
+  <ul class="proof-track flex w-max" aria-label={ariaLabel}>
+    {
+      items.map((item) => (
+        <li class={`mr-gutter flex shrink-0 items-center gap-3.5 rounded-lg ${pillBg} p-1.5 pr-5`}>
+          <span class="type-clash-semibold-14 flex items-center whitespace-nowrap rounded-lg bg-neutral-700 px-2.5 py-1.5 text-neutral-100">
+            {item.value}
+          </span>
+          <span class="type-author-semibold-16 whitespace-nowrap text-neutral-900">{item.label}</span>
+        </li>
+      ))
+    }
+    {
+      cloneGroups.map(() =>
+        items.map((item) => (
+          <li
+            aria-hidden="true"
+            class={`proof-clone mr-gutter flex shrink-0 items-center gap-3.5 rounded-lg ${pillBg} p-1.5 pr-5`}
+          >
+            <span class="type-clash-semibold-14 flex items-center whitespace-nowrap rounded-lg bg-neutral-700 px-2.5 py-1.5 text-neutral-100">
+              {item.value}
+            </span>
+            <span class="type-author-semibold-16 whitespace-nowrap text-neutral-900">{item.label}</span>
+          </li>
+        )),
+      )
+    }
+  </ul>
+</div>

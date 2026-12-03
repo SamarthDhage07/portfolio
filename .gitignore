@@ -1,0 +1,16 @@
+# Dependencies and build output
+node_modules/
+dist/
+.astro/
+
+# Environment variables and logs
+.env
+.env.*
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+
+# Unused root duplicate mp3 (served from public/audio/victory-laps.mp3)
+Fred_again_-_Victory_Laps_(mp3.pm).mp3

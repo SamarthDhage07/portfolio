@@ -1,0 +1,285 @@
+---
+interface Props {
+  href?: string;
+  label: string;
+  variant?: 'black' | 'white';
+  size?: 'md' | 'lg';
+  icon?: boolean;
+  external?: boolean;
+  class?: string;
+  type?: 'button' | 'submit';
+  id?: string;
+  ariaLabel?: string;
+  dataAttributes?: Record<string, string>;
+}
+
+const {
+  href,
+  label,
+  variant = 'black',
+  size = 'md',
+  icon = true,
+  external = false,
+  class: className = '',
+  type = 'button',
+  id,
+  ariaLabel,
+  dataAttributes = {},
+} = Astro.props;
+
+const Tag = href ? 'a' : 'button';
+const linkProps = href
+  ? {
+      href,
+      ...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {}),
+    }
+  : { type };
+
+const sizeFont = size === 'lg' ? 'type-author-semibold-18' : 'type-author-semibold-16';
+---
+
+<swap-cta class="inline-flex align-middle">
+  <Tag
+    id={id}
+    aria-label={ariaLabel}
+    data-cta-button="true"
+    data-variant={variant}
+    data-size={size}
+    data-icon={String(icon)}
+    class={`cta-button ${sizeFont} ${className}`}
+    {...linkProps}
+    {...dataAttributes}
+  >
+    {
+      icon && (
+        <span class="cta-icon" aria-hidden="true">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="currentColor" focusable="false">
+            <polygon
+              points="99.97,41.17 99.97,41.17 79.98,28.02 73.31,23.64 73.31,23.77 73.31,23.77 37.32,0 37.32,0 37.32,0 17.36,13.13 59.35,40.61 0,40.61 0,59.26 59.35,59.26 17.36,86.74 37.32,99.87 37.32,99.87 37.32,99.87 73.31,76.10 73.31,76.10 73.31,76.22 73.31,76.22 99.97,58.70 99.97,58.70"
+              data-arrow-points="99.97,41.17 99.97,41.17 79.98,28.02 73.31,23.64 73.31,23.77 73.31,23.77 37.32,0 37.32,0 37.32,0 17.36,13.13 59.35,40.61 0,40.61 0,59.26 59.35,59.26 17.36,86.74 37.32,99.87 37.32,99.87 37.32,99.87 73.31,76.10 73.31,76.10 73.31,76.22 73.31,76.22 99.97,58.70 99.97,58.70"
+              fill-rule="evenodd"
+            />
+          </svg>
+        </span>
+      )
+    }
+    <span class="cta-label" data-cta-label>{label}</span>
+  </Tag>
+</swap-cta>
+
+<style>
+  .cta-button {
+    --progress: 0;
+    --label-width: 0px;
+    --cta-icon: 14px;
+    --cta-gap: 8px;
+    --cta-pad-y: 7px;
+    --cta-pad-left: 10px;
+    --cta-pad-right: 14px;
+    --cta-pad-text: 12px;
+    --cta-hover-inset: 11px;
+    --cta-icon-travel: 12px;
+    --cta-radius: var(--radius-sm);
+    display: inline-grid;
+    grid-template-columns: var(--cta-icon) max-content;
+    justify-content: start;
+    align-items: center;
+    column-gap: var(--cta-gap);
+    padding: var(--cta-pad-y) var(--cta-pad-right) var(--cta-pad-y) var(--cta-pad-left);
+    border-radius: var(--cta-radius);
+    white-space: nowrap;
+    cursor: pointer;
+    border: 0;
+    text-decoration: none;
+    transition: background-color 0.2s, box-shadow 0.2s;
+  }
+
+  .cta-button[data-size='lg'] {
+    --cta-icon: 20px;
+    --cta-gap: 10px;
+    --cta-pad-y: 12px;
+    --cta-pad-left: 16px;
+    --cta-pad-right: 21px;
+    --cta-pad-text: 20px;
+    --cta-hover-inset: 17px;
+    --cta-icon-travel: 16px;
+    --cta-radius: var(--radius-lg);
+  }
+
+  @media (width <= 47.99rem) {
+    .cta-button[data-size='lg'] {
+      --cta-icon: 17px;
+      --cta-gap: 9px;
+      --cta-pad-y: 10px;
+      --cta-pad-left: 13px;
+      --cta-pad-right: 17px;
+      --cta-pad-text: 17px;
+      --cta-hover-inset: 14px;
+      --cta-icon-travel: 14px;
+    }
+  }
+
+  .cta-button[data-variant='black'] {
+    background-color: var(--color-neutral-900);
+    color: var(--color-neutral-200);
+  }
+
+  .cta-button[data-variant='black']:not(:disabled):is(:hover, :focus-visible) {
+    background-color: var(--color-neutral-700);
+  }
+
+  .cta-button[data-variant='white'] {
+    background-color: var(--color-neutral-100);
+    color: var(--color-neutral-900);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-neutral-900) 20%, transparent);
+  }
+
+  .cta-button[data-variant='white']:not(:disabled):is(:hover, :focus-visible) {
+    background-color: var(--color-neutral-200);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-neutral-900) 35%, transparent);
+  }
+
+  .cta-button[data-icon='false'] {
+    padding: var(--cta-pad-y) var(--cta-pad-text);
+    grid-template-columns: max-content;
+    column-gap: 0;
+  }
+
+  .cta-button:focus-visible {
+    outline: 2px solid var(--color-neutral-700);
+    outline-offset: 4px;
+  }
+
+  .cta-icon {
+    width: var(--cta-icon);
+    height: var(--cta-icon);
+    pointer-events: none;
+    transform: translateX(calc(var(--progress) * (var(--label-width) + var(--cta-icon-travel))));
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+  }
+
+  .cta-icon svg {
+    width: calc(var(--cta-icon) * (1 - 5 / 14 * var(--progress)));
+    height: calc(var(--cta-icon) * (1 - 2 / 14 * var(--progress)));
+    flex: none;
+    display: block;
+    overflow: visible;
+  }
+
+  .cta-label {
+    display: block;
+  }
+
+  .cta-button[data-icon='true'] .cta-label {
+    transform: translateX(
+      calc((var(--cta-hover-inset) - var(--cta-pad-left) - var(--cta-icon) - var(--cta-gap)) * var(--progress))
+    );
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cta-button {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import gsap from 'gsap';
+
+  class SwapCta extends HTMLElement {
+    private cleanup?: () => void;
+
+    connectedCallback() {
+      if (this.cleanup) return;
+      const button = this.querySelector<HTMLElement>('[data-cta-button]');
+      const label = this.querySelector<HTMLElement>('[data-cta-label]');
+      const polygon = this.querySelector<SVGPolygonElement>('polygon');
+      if (!button || !label || !polygon) return;
+
+      const arrowPoints = polygon.getAttribute('data-arrow-points');
+      const restPoints = polygon.getAttribute('points');
+      if (!arrowPoints || !restPoints) return;
+
+      const controller = new AbortController();
+      const { signal } = controller;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let hovered = false;
+      let focused = false;
+
+      const measure = () => {
+        const w = label.getBoundingClientRect().width;
+        button.style.setProperty('--label-width', `${w}px`);
+      };
+      measure();
+      const ro = new ResizeObserver(measure);
+      ro.observe(label);
+
+      const tl = gsap.timeline({ paused: true, defaults: { duration: 0.55, ease: 'power3.inOut' } });
+      tl.to(button, { '--progress': 1 }, 0).to(polygon, { attr: { points: arrowPoints } }, 0);
+
+      const sync = () => {
+        const active = !button.matches(':disabled') && (hovered || focused);
+        if (reduced.matches) {
+          tl.progress(active ? 1 : 0).pause();
+          return;
+        }
+        if (active) tl.play();
+        else tl.reverse();
+      };
+
+      button.addEventListener(
+        'pointerenter',
+        (e) => {
+          if (e.pointerType !== 'touch') {
+            hovered = true;
+            sync();
+          }
+        },
+        { signal },
+      );
+      const leave = () => {
+        hovered = false;
+        sync();
+      };
+      button.addEventListener('pointerleave', leave, { signal });
+      button.addEventListener('pointercancel', leave, { signal });
+      button.addEventListener(
+        'focus',
+        () => {
+          focused = button.matches(':focus-visible');
+          sync();
+        },
+        { signal },
+      );
+      button.addEventListener(
+        'blur',
+        () => {
+          focused = false;
+          sync();
+        },
+        { signal },
+      );
+      reduced.addEventListener('change', sync, { signal });
+
+      this.cleanup = () => {
+        controller.abort();
+        ro.disconnect();
+        tl.kill();
+        button.style.removeProperty('--progress');
+        button.style.removeProperty('--label-width');
+        polygon.setAttribute('points', restPoints);
+      };
+    }
+
+    disconnectedCallback() {
+      this.cleanup?.();
+      this.cleanup = undefined;
+    }
+  }
+
+  if (!customElements.get('swap-cta')) {
+    customElements.define('swap-cta', SwapCta);
+  }
+</script>

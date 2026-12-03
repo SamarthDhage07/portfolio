@@ -1,0 +1,278 @@
+---
+import { siteContent } from '../data/content';
+import { motionConfig } from '../config/motion';
+
+const word = siteContent.meta.wordmark;
+const letters = word.split('');
+const cfg = motionConfig.preloader;
+---
+
+<div
+  id="site-preloader"
+  class="loader"
+  aria-hidden="true"
+  style={`--loader-bg:${cfg.bgColor};--loader-base:${cfg.baseLetterColor};--loader-fill:${cfg.fillColor};--loader-text:${cfg.textColor};`}
+>
+  <div class="loader__mark">
+    <p class="loader__word loader__word--base">
+      {
+        letters.map((ch, i) => (
+          <span style={`--d:${Math.abs(i - (letters.length - 1) / 2)}`}>{ch}</span>
+        ))
+      }
+    </p>
+    <p class="loader__word loader__word--fill">
+      {
+        letters.map((ch, i) => (
+          <span style={`--d:${Math.abs(i - (letters.length - 1) / 2)}`}>{ch}</span>
+        ))
+      }
+    </p>
+  </div>
+  <p class="loader__count">
+    <span id="loader-percent">0</span>%
+  </p>
+</div>
+
+<style>
+  .loader {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: grid;
+    place-items: center;
+    background: var(--loader-bg);
+    color: var(--loader-text);
+    animation: loader-failsafe 0.4s 7s forwards;
+  }
+
+  @keyframes loader-failsafe {
+    to {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+  }
+
+  :global(html.is-loading) {
+    overflow: hidden;
+  }
+
+  .loader__mark {
+    position: relative;
+    visibility: hidden;
+  }
+
+  .loader.is-ready .loader__mark {
+    visibility: visible;
+  }
+
+  .loader__word {
+    margin: 0;
+    max-width: 94vw;
+    font-family: var(--font-clash);
+    font-weight: 700;
+    font-size: clamp(2.35rem, 13vw, 15rem);
+    line-height: 1.04;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+  }
+
+  .loader__word span {
+    display: inline-block;
+  }
+
+  .loader.is-ready:not(.is-leaving) .loader__word span {
+    animation: loader-letter 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: calc(var(--d) * 0.03s);
+  }
+
+  @keyframes loader-letter {
+    0% {
+      transform: translateY(60%);
+      opacity: 0;
+    }
+  }
+
+  .loader__word--base {
+    color: var(--loader-base);
+  }
+
+  .loader__word--fill {
+    position: absolute;
+    inset: 0;
+    color: var(--loader-fill);
+    clip-path: inset(var(--empty, 100%) 0 0 0);
+  }
+
+  .loader__count {
+    position: absolute;
+    right: var(--spacing-site-margin);
+    bottom: clamp(1.25rem, 3vw, 2rem);
+    margin: 0;
+    font-family: var(--font-author);
+    font-size: 0.95rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--loader-text) 55%, transparent);
+    opacity: 0;
+  }
+
+  .loader.is-ready .loader__count {
+    opacity: 1;
+  }
+
+  .loader__count span {
+    color: var(--loader-text);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .loader {
+      display: none !important;
+    }
+  }
+</style>
+
+<script>
+  import gsap from 'gsap';
+  import { motionConfig } from '../config/motion';
+
+  (function runPreloader() {
+    const root = document.getElementById('site-preloader');
+    if (!root) {
+      window.__samarthPreloaderDone = true;
+      window.dispatchEvent(new CustomEvent('samarth:hero-ready'));
+      return;
+    }
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      root.remove();
+      document.documentElement.classList.remove('is-loading');
+      window.__samarthPreloaderDone = true;
+      window.dispatchEvent(new CustomEvent('samarth:hero-ready'));
+      return;
+    }
+
+    // Only run once on initial entry (not on ClientRouter page swaps)
+    if (window.__samarthPreloaderDone) {
+      root.remove();
+      document.documentElement.classList.remove('is-loading');
+      return;
+    }
+
+    const fill = root.querySelector<HTMLElement>('.loader__word--fill');
+    const countEl = document.getElementById('loader-percent');
+    const countWrap = root.querySelector<HTMLElement>('.loader__count');
+    const baseLetters = Array.from(root.querySelectorAll<HTMLElement>('.loader__word--base span'));
+    const fillLetters = Array.from(root.querySelectorAll<HTMLElement>('.loader__word--fill span'));
+
+    document.documentElement.classList.add('is-loading');
+
+    const SEEN_KEY = 'samarth-seen';
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem(SEEN_KEY) === '1';
+      sessionStorage.setItem(SEEN_KEY, '1');
+    } catch {
+      // Ignore storage blocks
+    }
+
+    const minTime = seen ? motionConfig.preloader.quickDuration : motionConfig.preloader.minDuration;
+
+    const fontsReady = document.fonts
+      ? Promise.race([
+          document.fonts.ready,
+          new Promise<void>((r) => setTimeout(r, 1800)),
+        ]).catch(() => {})
+      : Promise.resolve();
+
+    fontsReady.then(() => {
+      root.classList.add('is-ready');
+
+      const started = performance.now();
+      let loaded = document.readyState === 'complete' ? 1 : 0.78;
+      if (loaded < 1) {
+        window.addEventListener('load', () => { loaded = 1; }, { once: true });
+        setTimeout(() => { loaded = 1; }, 4500);
+      }
+
+      let skipped = seen;
+      const skip = () => { skipped = true; };
+      window.addEventListener('pointerdown', skip, { once: true });
+      window.addEventListener('keydown', skip, { once: true });
+
+      let progress = 0;
+
+      const exitLoader = () => {
+        root.classList.add('is-leaving');
+        const tl = gsap.timeline({
+          delay: 0.12,
+          onComplete: () => {
+            root.remove();
+            document.documentElement.classList.remove('is-loading');
+          },
+        });
+
+        tl.to(
+          [...baseLetters, ...fillLetters],
+          {
+            yPercent: -120,
+            opacity: 0,
+            duration: motionConfig.preloader.letterExitDuration,
+            ease: motionConfig.preloader.letterExitEase,
+            stagger: { each: 0.035, from: 'start' },
+          },
+          0,
+        );
+
+        if (countWrap) {
+          tl.to(countWrap, { opacity: 0, duration: 0.25 }, 0);
+        }
+
+        // Trigger hero letter entrance right as the curtain begins lifting
+        tl.call(
+          () => {
+            window.__samarthPreloaderDone = true;
+            window.dispatchEvent(new CustomEvent('samarth:hero-ready'));
+          },
+          [],
+          0.32,
+        );
+
+        tl.to(
+          root,
+          {
+            yPercent: -100,
+            duration: motionConfig.preloader.curtainDuration,
+            ease: motionConfig.preloader.curtainEase,
+          },
+          0.25,
+        );
+      };
+
+      const step = () => {
+        const elapsed = (performance.now() - started) / 1000;
+        const known = loaded < 1 ? loaded + (0.95 - loaded) * (1 - Math.exp(-elapsed / 4)) : 1;
+        const target = skipped ? known : Math.min(elapsed / Math.max(0.1, minTime), known);
+        progress = Math.min(target, progress + Math.max((target - progress) * 0.14, 0.008));
+
+        if (countEl) countEl.textContent = String(Math.round(progress * 100));
+        if (fill) {
+          const emptyPct = 6 + (1 - Math.pow(progress, 1.5)) * 88;
+          fill.style.setProperty('--empty', `${emptyPct}%`);
+        }
+
+        if (progress < 0.998) {
+          requestAnimationFrame(step);
+        } else {
+          if (countEl) countEl.textContent = '100';
+          if (fill) fill.style.setProperty('--empty', '0%');
+          exitLoader();
+        }
+      };
+
+      requestAnimationFrame(step);
+    });
+  })();
+</script>

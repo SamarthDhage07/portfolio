@@ -1,0 +1,75 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MediaSlot from '../../components/MediaSlot.astro';
+import SwapCta from '../../components/SwapCta.astro';
+import { siteContent } from '../../data/content';
+
+export function getStaticPaths() {
+  return siteContent.work.projects.map((project) => ({
+    params: { slug: project.slug },
+    props: { project },
+  }));
+}
+
+const { project } = Astro.props;
+---
+
+<BaseLayout
+  title={`${project.title} — ${siteContent.meta.ownerName}`}
+  description={project.description}
+>
+  <article class="px-site-margin pt-28 pb-section-high sm:pt-36">
+    <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <SwapCta href="/#work" label="Back to work" variant="white" size="md" icon={false} />
+      <ul class="flex flex-wrap gap-2">
+        {
+          project.tags.map((tag) => (
+            <li class="rounded-sm border border-neutral-900/15 bg-neutral-200/80 px-2.5 py-1 font-author text-xs font-semibold tracking-[0.04em] uppercase text-neutral-700">
+              {tag}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <header class="grid grid-cols-12 gap-gutter pb-10">
+      <div class="col-span-12 lg:col-span-8">
+        <h1 class="type-clash-semibold-2xl text-neutral-900">{project.title}</h1>
+        <p class="type-author-medium-24 mt-5 max-w-[48ch]">{project.description}</p>
+      </div>
+    </header>
+
+    <div class="mb-12">
+      <MediaSlot slot={project.media} loading="eager" showPathHint={true} />
+    </div>
+
+    <div class="grid grid-cols-12 gap-gutter">
+      <div class="col-span-12 lg:col-span-7 flex flex-col gap-5">
+        <h2 class="type-clash-semibold-32 text-neutral-900">Project Overview</h2>
+        {
+          project.overview.map((paragraph) => (
+            <p class="type-author-medium-18 max-w-[60ch]">{paragraph}</p>
+          ))
+        }
+      </div>
+
+      <aside class="col-span-12 lg:col-span-4 lg:col-start-9">
+        <div class="rounded-lg bg-neutral-900/5 p-6">
+          <h3 class="type-author-semibold-14 mb-4 text-neutral-700">Key Highlights</h3>
+          <ul class="flex flex-col gap-3">
+            {
+              project.stats.map((stat) => (
+                <li class="flex items-center gap-3 rounded-lg bg-neutral-100 p-2 pr-4">
+                  <span class="type-clash-semibold-14 rounded-lg bg-neutral-700 px-2.5 py-1.5 text-neutral-100">
+                    {stat.value}
+                  </span>
+                  <span class="type-author-semibold-16 text-neutral-900">{stat.label}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </article>
+</BaseLayout>

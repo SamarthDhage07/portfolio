@@ -1,0 +1,416 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Clash Grotesk";
+  src: url("/fonts/ClashGrotesk-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Clash Grotesk";
+  src: url("/fonts/ClashGrotesk-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Clash Grotesk";
+  src: url("/fonts/ClashGrotesk-600.woff2") format("woff2");
+  font-weight: 580 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Clash Grotesk";
+  src: url("/fonts/ClashGrotesk-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Author";
+  src: url("/fonts/Author-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Author";
+  src: url("/fonts/Author-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Author";
+  src: url("/fonts/Author-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --color-neutral-100: #f2ede4;
+  --color-neutral-200: #e9e2d5;
+  --color-neutral-700: #5b5b5b;
+  --color-neutral-900: #252525;
+  --color-background: #f2ede4;
+
+  --font-author: "Author", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-clash: "Clash Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  --radius-sm: 2.5px;
+  --radius-lg: 4px;
+
+  --spacing-site-margin: clamp(1rem, 0.4718rem + 2.2535vw, 2.5rem);
+  --spacing-gutter: clamp(0.75rem, 0.5739rem + 0.7512vw, 1.25rem);
+  --spacing-section-low: clamp(3rem, 2.3rem + 3vw, 5rem);
+  --spacing-section-medium: clamp(4rem, 3rem + 4vw, 7rem);
+  --spacing-section-high: clamp(5rem, 3rem + 8vw, 10rem);
+}
+
+:root {
+  --text-fluid-14: clamp(0.8125rem, 0.78rem + 0.12vw, 1rem);
+  --text-fluid-16: clamp(0.9375rem, 0.91rem + 0.14vw, 1.125rem);
+  --text-fluid-18: clamp(1rem, 0.96rem + 0.18vw, 1.25rem);
+  --text-fluid-24: clamp(1.125rem, 1.02rem + 0.46vw, 1.75rem);
+  --text-fluid-32: clamp(1.125rem, 1.02rem + 0.82vw, 2.5rem);
+  --text-fluid-48: clamp(1.25rem, 1.1rem + 1.28vw, 3.5rem);
+  --text-fluid-xl: clamp(1.625rem, 1.1092rem + 2.2006vw, 3.75rem);
+  --text-fluid-2xl: calc(clamp(2.25rem, 1.4612rem + 3.3657vw, 5.5rem) + max(0px, 100vw - 1920px) * 0.01);
+  --text-fluid-3xl: calc(var(--text-fluid-2xl) * 1.4);
+
+  --leading-fluid-xl: calc(var(--text-fluid-xl) * 0.92);
+  --leading-fluid-2xl: calc(var(--text-fluid-2xl) * 1);
+  --leading-fluid-3xl: calc(var(--leading-fluid-2xl) * 1.08);
+
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --split-gap: clamp(1.5rem, 1rem + 2.5vw, 3.5rem);
+}
+
+html {
+  background-color: var(--color-neutral-100);
+  color: var(--color-neutral-900);
+  font-family: var(--font-author);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+body {
+  background-color: var(--color-neutral-100);
+  color: var(--color-neutral-900);
+  overflow-x: clip;
+}
+
+/* Custom spacing helpers matching jeppesen.dev tokens */
+.px-site-margin {
+  padding-inline: var(--spacing-site-margin);
+}
+.pt-site-margin {
+  padding-top: var(--spacing-site-margin);
+}
+.pr-site-margin {
+  padding-right: var(--spacing-site-margin);
+}
+.p-site-margin {
+  padding: var(--spacing-site-margin);
+}
+.gap-gutter {
+  gap: var(--spacing-gutter);
+}
+.gap-x-gutter {
+  column-gap: var(--spacing-gutter);
+}
+.mr-gutter {
+  margin-right: var(--spacing-gutter);
+}
+.py-section-low {
+  padding-block: var(--spacing-section-low);
+}
+.py-section-medium {
+  padding-block: var(--spacing-section-medium);
+}
+.py-section-high {
+  padding-block: var(--spacing-section-high);
+}
+.pt-section-high {
+  padding-top: var(--spacing-section-high);
+}
+.pb-section-high {
+  padding-bottom: var(--spacing-section-high);
+}
+
+/* Editorial typography presets */
+.type-clash-semibold-14 {
+  font-family: var(--font-clash);
+  font-size: var(--text-fluid-14);
+  font-weight: 600;
+  line-height: 1.15;
+}
+.type-clash-semibold-16 {
+  font-family: var(--font-clash);
+  font-size: var(--text-fluid-16);
+  font-weight: 600;
+  line-height: 1.15;
+}
+.type-clash-semibold-18 {
+  font-family: var(--font-clash);
+  font-size: var(--text-fluid-18);
+  font-weight: 600;
+  line-height: 1.15;
+}
+.type-clash-semibold-32 {
+  font-family: var(--font-clash);
+  font-size: var(--text-fluid-32);
+  font-weight: 600;
+  line-height: 1.15;
+}
+.type-clash-semibold-xl {
+  font-family: var(--font-clash);
+  font-size: var(--text-fluid-xl);
+  font-weight: 600;
+  line-height: var(--leading-fluid-xl);
+}
+.type-clash-regular-xl {
+  font-family: var(--font-clash);
+  font-size: var(--text-fluid-xl);
+  font-weight: 400;
+  line-height: var(--leading-fluid-xl);
+}
+.type-clash-semibold-2xl {
+  font-family: var(--font-clash);
+  font-size: var(--text-fluid-2xl);
+  font-weight: 600;
+  line-height: var(--leading-fluid-2xl);
+}
+.type-clash-semibold-3xl {
+  font-family: var(--font-clash);
+  font-size: var(--text-fluid-3xl);
+  font-weight: 600;
+  line-height: var(--leading-fluid-3xl);
+}
+
+.type-author-semibold-14 {
+  font-family: var(--font-author);
+  font-size: var(--text-fluid-14);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.type-author-semibold-16 {
+  font-family: var(--font-author);
+  font-size: var(--text-fluid-16);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.type-author-semibold-18 {
+  font-family: var(--font-author);
+  font-size: var(--text-fluid-18);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.type-author-semibold-24 {
+  font-family: var(--font-author);
+  font-size: var(--text-fluid-24);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.type-author-semibold-32 {
+  font-family: var(--font-author);
+  font-size: var(--text-fluid-32);
+  text-transform: uppercase;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.type-author-medium-18 {
+  font-family: var(--font-author);
+  font-size: var(--text-fluid-18);
+  color: var(--color-neutral-700);
+  font-weight: 500;
+  line-height: 1.4;
+}
+.type-author-medium-24 {
+  font-family: var(--font-author);
+  font-size: var(--text-fluid-24);
+  color: var(--color-neutral-700);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.line-wrapper {
+  display: block;
+  overflow: hidden;
+}
+
+/* Skip link */
+.skip-link {
+  position: fixed;
+  top: -100%;
+  left: var(--spacing-site-margin);
+  z-index: 200;
+  padding: 0.65rem 1rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-neutral-900);
+  color: var(--color-neutral-100);
+  font-family: var(--font-author);
+  font-weight: 600;
+  text-decoration: none;
+  transition: top 0.2s var(--ease-smooth);
+}
+.skip-link:focus {
+  top: var(--spacing-site-margin);
+  outline: 2px solid var(--color-neutral-100);
+  outline-offset: 2px;
+}
+
+/* Subtle paper film-grain overlay (jeppesen.dev aesthetic) */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  overflow: hidden;
+}
+.grain__layer {
+  position: absolute;
+  inset: -50%;
+  width: 200%;
+  height: 200%;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  animation: grain-shift 1.2s steps(6) infinite;
+}
+@keyframes grain-shift {
+  0%, 100% { transform: translate(0, 0); }
+  17% { transform: translate(-4%, -8%); }
+  33% { transform: translate(3%, -12%); }
+  50% { transform: translate(10%, 7%); }
+  67% { transform: translate(7%, 3%); }
+  83% { transform: translate(-2%, 6%); }
+}
+
+/* Infinite marquee strip */
+.proof-track {
+  animation: proof-strip-scroll var(--proof-duration, 36s) linear infinite;
+  will-change: transform;
+}
+.proof-strip:hover .proof-track,
+.proof-strip[data-paused] .proof-track {
+  animation-play-state: paused;
+}
+@keyframes proof-strip-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Grayscale-to-colour photo & video slot reveal */
+.media-reveal-target {
+  filter: grayscale(1) contrast(1.06);
+  transform: scale(1);
+  transition:
+    filter 0.6s var(--ease-editorial),
+    transform 0.6s var(--ease-editorial);
+  will-change: filter, transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .media-reveal-card:hover .media-reveal-target,
+  .media-reveal-card:focus-within .media-reveal-target {
+    filter: grayscale(0) contrast(1);
+    transform: scale(1.03);
+  }
+}
+
+.media-reveal-card.is-revealed .media-reveal-target,
+.media-reveal-card:focus-visible .media-reveal-target {
+  filter: grayscale(0) contrast(1);
+  transform: scale(1.03);
+}
+
+/* Hairline row hover nudge (inspired by patrykignaczak.com) */
+.editorial-row-value {
+  transition: transform 0.5s var(--ease-editorial);
+}
+@media (hover: hover) and (pointer: fine) {
+  .editorial-row:hover .editorial-row-value {
+    transform: translateX(0.45rem);
+  }
+}
+
+/* Subtle song-beat micro-vibration (active only while background audio plays) */
+html.is-beat-active [data-hero-bg] {
+  translate: var(--beat-x, 0px) var(--beat-y, 0px);
+  scale: calc(1.005 + var(--beat-bump, 0));
+  will-change: translate, scale;
+}
+
+html.is-beat-active [data-hero-wordmark],
+html.is-beat-active [data-hero-signature],
+html.is-beat-active #page-main > section:not(#top) > .relative.z-20,
+html.is-beat-active footer > .relative.z-20 {
+  translate: var(--beat-x, 0px) var(--beat-y, 0px);
+  scale: var(--beat-s, 1);
+  will-change: translate, scale;
+}
+
+/* View transition slide wipe */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.is-beat-active [data-hero-bg],
+  html.is-beat-active [data-hero-wordmark],
+  html.is-beat-active [data-hero-signature],
+  html.is-beat-active #page-main > section:not(#top) > .relative.z-20,
+  html.is-beat-active footer > .relative.z-20 {
+    translate: none !important;
+    scale: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+  .grain__layer {
+    animation: none;
+  }
+  .proof-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: auto;
+    row-gap: var(--spacing-gutter);
+  }
+  .proof-clone {
+    display: none;
+  }
+  .media-reveal-target,
+  .editorial-row-value {
+    transition: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

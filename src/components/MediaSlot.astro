@@ -1,0 +1,104 @@
+---
+import type { MediaSlotConfig } from '../data/content';
+
+interface Props {
+  slot: MediaSlotConfig;
+  loading?: 'lazy' | 'eager';
+  grayscaleReveal?: boolean;
+  touchRevealOnView?: boolean;
+  decorativePlaceholder?: boolean;
+  class?: string;
+  rounded?: string;
+  showPathHint?: boolean;
+}
+
+const {
+  slot,
+  loading = 'lazy',
+  grayscaleReveal = false,
+  touchRevealOnView = false,
+  decorativePlaceholder = false,
+  class: className = '',
+  rounded = 'rounded-lg',
+  showPathHint = true,
+} = Astro.props;
+
+const aspectMap: Record<MediaSlotConfig['aspectRatio'], string> = {
+  '4/5': 'aspect-[4/5]',
+  '3/2': 'aspect-[3/2]',
+  '4/3': 'aspect-[4/3]',
+  '16/10': 'aspect-[16/10]',
+  '16/9': 'aspect-video',
+  '3/4': 'aspect-[3/4]',
+  '1/1': 'aspect-square',
+};
+
+const toneGradients: Record<NonNullable<MediaSlotConfig['tone']>, string> = {
+  amber:
+    'radial-gradient(circle at 28% 25%, #d99b52 0%, rgba(217,155,82,0.28) 42%, transparent 72%), linear-gradient(135deg, #d8c8b0 0%, #b58d63 55%, #5b4636 100%)',
+  sage:
+    'radial-gradient(circle at 72% 30%, #6d9878 0%, rgba(109,152,120,0.32) 45%, transparent 72%), linear-gradient(135deg, #cfd6cc 0%, #7d9882 55%, #34473a 100%)',
+  terracotta:
+    'radial-gradient(circle at 30% 70%, #c86446 0%, rgba(200,100,70,0.35) 48%, transparent 75%), linear-gradient(135deg, #dfd0c4 0%, #b66c54 55%, #4a2a21 100%)',
+  slate:
+    'radial-gradient(circle at 70% 25%, #597ca2 0%, rgba(89,124,162,0.34) 45%, transparent 72%), linear-gradient(135deg, #cfd5dc 0%, #6f849a 55%, #26323f 100%)',
+  ochre:
+    'radial-gradient(circle at 40% 35%, #c79a3b 0%, rgba(199,154,59,0.34) 45%, transparent 74%), linear-gradient(135deg, #e2d7be 0%, #b18f4b 55%, #473920 100%)',
+  plum:
+    'radial-gradient(circle at 65% 65%, #9a6584 0%, rgba(154,101,132,0.32) 46%, transparent 72%), linear-gradient(135deg, #dcd0d7 0%, #8f687e 55%, #3b2633 100%)',
+};
+
+const tone = slot.tone ?? 'amber';
+const hasSrc = Boolean(slot.src && slot.src.trim().length > 0);
+---
+
+<div
+  class={`relative w-full overflow-hidden bg-neutral-900/10 ${aspectMap[slot.aspectRatio]} ${rounded} ${grayscaleReveal ? 'media-reveal-card' : ''} ${className}`}
+  data-touch-reveal={touchRevealOnView ? 'true' : undefined}
+  data-color-slot={grayscaleReveal ? 'true' : undefined}
+>
+  {
+    hasSrc ? (
+      <img
+        src={slot.src}
+        alt={slot.alt}
+        loading={loading}
+        decoding="async"
+        draggable="false"
+        class={`h-full w-full object-cover ${grayscaleReveal ? 'media-reveal-target' : ''}`}
+      />
+    ) : (
+      <div
+        class={`relative flex h-full w-full flex-col justify-between p-4 sm:p-5 select-none ${grayscaleReveal ? 'media-reveal-target' : ''}`}
+        style={`background-image: ${toneGradients[tone]};`}
+        role={decorativePlaceholder ? undefined : 'img'}
+        aria-label={decorativePlaceholder ? undefined : slot.alt}
+        aria-hidden={decorativePlaceholder ? 'true' : undefined}
+      >
+        {/* Subtle editorial grid lines inside placeholder */}
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 opacity-20"
+          style="background-image: linear-gradient(to right, rgba(242,237,228,0.45) 1px, transparent 1px), linear-gradient(to bottom, rgba(242,237,228,0.45) 1px, transparent 1px); background-size: 48px 48px;"
+        />
+
+        <div class="relative z-10 flex items-center justify-between gap-2">
+          <span class="rounded-sm bg-neutral-900/75 px-2.5 py-1 font-author text-[0.72rem] font-semibold tracking-[0.06em] uppercase text-neutral-100 backdrop-blur-xs">
+            {slot.placeholderLabel}
+          </span>
+          <span class="rounded-sm bg-neutral-100/80 px-2 py-0.5 font-mono text-[0.68rem] text-neutral-900">
+            {slot.aspectRatio}
+          </span>
+        </div>
+
+        <div class="relative z-10 flex items-end justify-between gap-2">
+          {showPathHint && (
+            <span class="rounded-sm bg-neutral-900/70 px-2.5 py-1 font-mono text-[0.72rem] text-neutral-100/95">
+              Drop file → {slot.placeholderPath}
+            </span>
+          )}
+        </div>
+      </div>
+    )
+  }
+</div>

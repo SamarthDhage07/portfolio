@@ -1,0 +1,100 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { siteContent } from '../data/content';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import Preloader from '../components/Preloader.astro';
+import PageWipe from '../components/PageWipe.astro';
+import BlueScrollLine from '../components/BlueScrollLine.astro';
+import BackgroundAudio from '../components/BackgroundAudio.astro';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  showScrollLine?: boolean;
+}
+
+const {
+  title = siteContent.meta.siteTitle,
+  description = siteContent.meta.description,
+  showScrollLine = true,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f2ede4" />
+
+    <link
+      rel="preload"
+      href="/fonts/ClashGrotesk-700.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/ClashGrotesk-600.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/Author-500.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Anton&display=swap"
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <ClientRouter />
+  </head>
+  <body class="bg-neutral-100 text-neutral-900 selection:bg-[#3a1fff] selection:text-neutral-100">
+    <Preloader />
+    <PageWipe />
+
+    <a href="#page-main" class="skip-link">Skip to content</a>
+
+    <div class="grain" aria-hidden="true">
+      <div class="grain__layer"></div>
+    </div>
+
+    <SiteHeader />
+
+    <div id="scroll-line-host" class="relative">
+      {showScrollLine && <BlueScrollLine />}
+
+      <main id="page-main" class="relative text-neutral-900">
+        <slot />
+      </main>
+
+      <SiteFooter />
+    </div>
+
+    <BackgroundAudio />
+  </body>
+</html>
+
+<script>
+  import { initSmoothScroll, destroySmoothScroll } from '../scripts/smoothScroll';
+
+  document.addEventListener('astro:page-load', () => {
+    initSmoothScroll();
+  });
+
+  document.addEventListener('astro:before-swap', () => {
+    destroySmoothScroll();
+  });
+</script>

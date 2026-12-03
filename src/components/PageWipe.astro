@@ -1,0 +1,67 @@
+---
+import { motionConfig } from '../config/motion';
+---
+
+<div
+  id="page-wipe"
+  data-astro-transition-persist="page-wipe"
+  aria-hidden="true"
+  class="pointer-events-none fixed inset-0 z-[110] opacity-0"
+  style={`background-color: ${motionConfig.pageTransition.curtainColor};`}
+></div>
+
+<script>
+  import gsap from 'gsap';
+  import { motionConfig } from '../config/motion';
+
+  const wipe = document.getElementById('page-wipe');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let isTransitioning = false;
+
+  document.addEventListener('astro:before-preparation', (ev: Event) => {
+    if (!wipe || reduced.matches) return;
+    const navEvent = ev as Event & { loader?: () => Promise<void> };
+    if (!navEvent.loader) return;
+
+    const origLoader = navEvent.loader;
+    isTransitioning = true;
+
+    const cover = new Promise<void>((resolve) => {
+      gsap.killTweensOf(wipe);
+      gsap.fromTo(
+        wipe,
+        { yPercent: 100, opacity: 1 },
+        {
+          yPercent: 0,
+          duration: motionConfig.pageTransition.duration,
+          ease: motionConfig.pageTransition.ease,
+          onComplete: () => resolve(),
+        },
+      );
+    });
+
+    const fallback = new Promise<void>((r) => setTimeout(r, 900));
+    navEvent.loader = async () => {
+      await Promise.all([origLoader(), Promise.race([cover, fallback])]);
+    };
+  });
+
+  document.addEventListener('astro:page-load', () => {
+    if (!wipe || !isTransitioning) return;
+    isTransitioning = false;
+
+    if (reduced.matches) {
+      gsap.set(wipe, { opacity: 0, clearProps: 'transform' });
+      return;
+    }
+
+    gsap.to(wipe, {
+      yPercent: -100,
+      duration: motionConfig.pageTransition.duration * 1.1,
+      ease: motionConfig.pageTransition.ease,
+      onComplete: () => {
+        gsap.set(wipe, { opacity: 0, clearProps: 'transform' });
+      },
+    });
+  });
+</script>

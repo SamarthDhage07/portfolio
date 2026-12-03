@@ -1,0 +1,95 @@
+---
+import { siteContent } from '../data/content';
+---
+
+<footer class="relative flex min-h-[55vh] w-full flex-col justify-between text-neutral-100 sm:min-h-[68vh]">
+  <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-[5] bg-neutral-900"></div>
+
+  <div class="relative z-20 flex w-full flex-row flex-wrap items-start justify-between gap-y-4 p-site-margin">
+    <div class="flex flex-wrap items-baseline gap-4 sm:gap-12">
+      <a
+        href="/"
+        aria-label={siteContent.nav.homeLabel}
+        class="type-clash-semibold-18 inline-block text-neutral-100 transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-100"
+      >
+        {siteContent.nav.copyright}
+      </a>
+
+      <section aria-label="Social media links" class="type-clash-semibold-18 text-neutral-100">
+        <ul class="flex flex-col gap-1.5 sm:flex-row sm:gap-10">
+          {
+            siteContent.contact.socials.map((social) => (
+              <li>
+                <a
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-block py-1 transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-100"
+                >
+                  {social.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    </div>
+
+    <button
+      id="back-to-top"
+      type="button"
+      aria-label="Back to top"
+      class="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-sm text-neutral-100 transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-100"
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M12 19V5M12 5l-6.5 6.5M12 5l6.5 6.5"
+          stroke="currentColor"
+          stroke-width="2.4"
+          stroke-linecap="square"
+        />
+      </svg>
+    </button>
+  </div>
+
+  <div class="relative z-20 mt-auto">
+    <div class="flex w-full flex-col items-start justify-between gap-4 px-site-margin py-4 sm:flex-row sm:items-end">
+      <p class="max-w-[44ch] font-author text-sm leading-relaxed text-neutral-100/75">
+        {siteContent.contact.footerNote}
+      </p>
+
+      <a
+        href={`mailto:${siteContent.contact.email}`}
+        class="font-clash text-[clamp(1.15rem,3.4vw,3rem)] font-medium leading-none tracking-tight break-all sm:break-normal text-neutral-100 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-100"
+      >
+        {siteContent.contact.emailDisplay}
+      </a>
+    </div>
+
+    {/* Oversized footer wordmark */}
+    <div class="overflow-hidden border-t border-neutral-100/15 px-site-margin pt-5 pb-3 select-none">
+      <p
+        class="flex w-full items-baseline justify-between font-clash font-bold tracking-[-0.035em] text-neutral-100"
+        style="font-size: clamp(2.25rem, 15vw, 17rem); line-height: 1.04; -webkit-text-stroke: 0.022em currentColor; paint-order: stroke fill;"
+        aria-hidden="true"
+      >
+        {siteContent.meta.wordmark.split('').map((ch) => <span>{ch}</span>)}
+      </p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  import { scrollToTarget } from '../scripts/smoothScroll';
+
+  function initFooter() {
+    const btn = document.getElementById('back-to-top');
+    if (!btn || btn.dataset.bound) return;
+    btn.dataset.bound = 'true';
+    btn.addEventListener('click', () => {
+      scrollToTarget('#top');
+    });
+  }
+
+  document.addEventListener('astro:page-load', initFooter);
+</script>

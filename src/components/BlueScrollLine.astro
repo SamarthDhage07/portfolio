@@ -1,0 +1,224 @@
+---
+import { motionConfig } from '../config/motion';
+
+const cfg = motionConfig.blueLine;
+---
+
+<div
+  id="blue-scroll-line"
+  aria-hidden="true"
+  class="pointer-events-none absolute inset-0 z-[15] overflow-hidden"
+  data-blue-color={cfg.color}
+  data-stroke-desktop={cfg.strokeWidthDesktop}
+  data-stroke-mobile={cfg.strokeWidthMobile}
+  data-opacity-desktop={cfg.opacityDesktop}
+  data-opacity-mobile={cfg.opacityMobile}
+  data-scrub={cfg.scrub}
+  data-show-dot={String(cfg.showDot)}
+  data-dot-radius={cfg.dotRadius}
+  data-dot-halo={cfg.dotHaloRadius}
+>
+  <svg
+    id="blue-scroll-svg"
+    class="block h-full w-full overflow-visible"
+    fill="none"
+    preserveAspectRatio="none"
+  >
+    <path
+      id="blue-scroll-path"
+      stroke={cfg.color}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      fill="none"
+    />
+    {
+      cfg.showDot && (
+        <g id="blue-scroll-dot" style="opacity: 0;">
+          <circle r={cfg.dotHaloRadius} fill={cfg.color} fill-opacity="0.22" />
+          <circle r={cfg.dotRadius} fill={cfg.color} />
+        </g>
+      )
+    }
+  </svg>
+</div>
+
+<script>
+  import gsap from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  interface Point {
+    x: number;
+    y: number;
+  }
+
+  let lineTrigger: ScrollTrigger | undefined;
+  let resizeObs: ResizeObserver | undefined;
+
+  function catmullRomToBezier(pts: Point[]): string {
+    if (pts.length < 2) return '';
+    let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] ?? pts[i];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[i + 2] ?? p2;
+
+      const cp1x = p1.x + (p2.x - p0.x) / 6;
+      const cp1y = p1.y + (p2.y - p0.y) / 6;
+      const cp2x = p2.x - (p3.x - p1.x) / 6;
+      const cp2y = p2.y - (p3.y - p1.y) / 6;
+
+      d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)} ${cp2x.toFixed(1)} ${cp2y.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+    }
+    return d;
+  }
+
+  function getDocTop(el: HTMLElement | null, hostRect: DOMRect): number | null {
+    if (!el) return null;
+    return el.getBoundingClientRect().top - hostRect.top;
+  }
+
+  function initBlueScrollLine() {
+    lineTrigger?.kill();
+    lineTrigger = undefined;
+    resizeObs?.disconnect();
+    resizeObs = undefined;
+
+    const container = document.getElementById('blue-scroll-line');
+    const host = document.getElementById('scroll-line-host');
+    const svg = document.getElementById('blue-scroll-svg') as SVGSVGElement | null;
+    const path = document.getElementById('blue-scroll-path') as SVGPathElement | null;
+    const dot = document.getElementById('blue-scroll-dot') as SVGGElement | null;
+    if (!container || !host || !svg || !path) return;
+
+    const strokeDesktop = Number(container.dataset.strokeDesktop || '4.5');
+    const strokeMobile = Number(container.dataset.strokeMobile || '2.5');
+    const opDesktop = Number(container.dataset.opacityDesktop || '0.9');
+    const opMobile = Number(container.dataset.opacityMobile || '0.65');
+    const scrubVal = Number(container.dataset.scrub || '0.65');
+    const showDot = container.dataset.showDot === 'true';
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let totalLen = 0;
+
+    const buildPath = () => {
+      const rect = host.getBoundingClientRect();
+      const W = Math.max(320, host.clientWidth);
+      const H = Math.max(window.innerHeight, host.scrollHeight);
+      const isMobile = W < 768;
+
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      svg.setAttribute('width', String(W));
+      svg.setAttribute('height', String(H));
+      path.setAttribute('stroke-width', String(isMobile ? strokeMobile : strokeDesktop));
+      path.style.opacity = String(isMobile ? opMobile : opDesktop);
+
+      const aboutTop = getDocTop(document.getElementById('about'), rect) ?? H * 0.14;
+      const workTop = getDocTop(document.getElementById('work'), rect) ?? H * 0.3;
+      const achTop = getDocTop(document.getElementById('achievements'), rect) ?? H * 0.45;
+      const hobbyTop = getDocTop(document.getElementById('hobby'), rect) ?? H * 0.6;
+      const faqTop = getDocTop(document.getElementById('faq'), rect) ?? H * 0.75;
+      const contactTop = getDocTop(document.getElementById('contact'), rect) ?? H * 0.86;
+      const footerEl = document.querySelector<HTMLElement>('body > footer');
+      const footerTop = getDocTop(footerEl, rect) ?? H * 0.92;
+
+      const pts: Point[] = isMobile
+        ? [
+            { x: W * 0.92, y: aboutTop + 20 },
+            { x: W * 0.08, y: aboutTop + 260 },
+            { x: W * 0.92, y: workTop + 160 },
+            { x: W * 0.09, y: achTop + 220 },
+            { x: W * 0.91, y: hobbyTop + 280 },
+            { x: W * 0.1, y: faqTop + 200 },
+            { x: W * 0.88, y: contactTop + 180 },
+            { x: W * 0.5, y: Math.min(H - 90, footerTop + 220) },
+          ]
+        : [
+            { x: W * 0.94, y: aboutTop + 20 },
+            { x: W * 0.56, y: aboutTop + 140 },
+            { x: W * 0.1, y: aboutTop + 360 },
+            { x: W * 0.54, y: workTop + 110 },
+            { x: W * 0.9, y: workTop + 420 },
+            { x: W * 0.14, y: achTop + 160 },
+            { x: W * 0.84, y: achTop + 480 },
+            { x: W * 0.18, y: hobbyTop + 200 },
+            { x: W * 0.86, y: hobbyTop + 620 },
+            { x: W * 0.16, y: faqTop + 180 },
+            { x: W * 0.82, y: faqTop + 460 },
+            { x: W * 0.24, y: contactTop + 160 },
+            { x: W * 0.78, y: contactTop + 400 },
+            { x: W * 0.5, y: Math.min(H - 110, footerTop + 240) },
+          ];
+
+      path.setAttribute('d', catmullRomToBezier(pts));
+      totalLen = path.getTotalLength();
+      path.style.strokeDasharray = `${totalLen} ${totalLen}`;
+    };
+
+    const updateProgress = (p: number) => {
+      const clamped = Math.max(0, Math.min(1, p));
+      const drawn = totalLen * clamped;
+      path.style.strokeDashoffset = String(totalLen - drawn);
+
+      if (dot && showDot) {
+        if (reduced || clamped <= 0.003 || clamped >= 0.998) {
+          dot.style.opacity = '0';
+        } else {
+          const pt = path.getPointAtLength(drawn);
+          dot.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`);
+          dot.style.opacity = '1';
+        }
+      }
+    };
+
+    buildPath();
+
+    if (reduced) {
+      updateProgress(1);
+      resizeObs = new ResizeObserver(() => {
+        buildPath();
+        updateProgress(1);
+      });
+      resizeObs.observe(host);
+      return;
+    }
+
+    updateProgress(0);
+
+    lineTrigger = ScrollTrigger.create({
+      trigger: host,
+      start: 'top top',
+      end: 'bottom bottom',
+      scrub: scrubVal,
+      invalidateOnRefresh: true,
+      onRefreshInit: buildPath,
+      onRefresh: (self) => updateProgress(self.progress),
+      onUpdate: (self) => updateProgress(self.progress),
+    });
+
+    let lastW = host.clientWidth;
+    let lastH = host.scrollHeight;
+    resizeObs = new ResizeObserver(() => {
+      const w = host.clientWidth;
+      const h = host.scrollHeight;
+      if (Math.abs(w - lastW) > 2 || Math.abs(h - lastH) > 12) {
+        lastW = w;
+        lastH = h;
+        buildPath();
+        ScrollTrigger.refresh();
+      }
+    });
+    resizeObs.observe(host);
+  }
+
+  document.addEventListener('astro:page-load', initBlueScrollLine);
+  document.addEventListener('astro:before-swap', () => {
+    lineTrigger?.kill();
+    lineTrigger = undefined;
+    resizeObs?.disconnect();
+    resizeObs = undefined;
+  });
+</script>
+

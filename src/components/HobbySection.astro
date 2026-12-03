@@ -1,0 +1,363 @@
+---
+import { siteContent } from '../data/content';
+import MediaSlot from './MediaSlot.astro';
+
+const { photos, videos } = siteContent.hobby;
+
+const videoToneGradients: Record<string, string> = {
+  amber:
+    'radial-gradient(circle at 30% 30%, #d99b52 0%, rgba(217,155,82,0.3) 45%, transparent 74%), linear-gradient(135deg, #d8c8b0 0%, #9f7950 58%, #473526 100%)',
+  sage:
+    'radial-gradient(circle at 70% 35%, #6d9878 0%, rgba(109,152,120,0.32) 45%, transparent 74%), linear-gradient(135deg, #cfd6cc 0%, #6f8b74 58%, #2b3c30 100%)',
+  terracotta:
+    'radial-gradient(circle at 28% 72%, #c86446 0%, rgba(200,100,70,0.35) 48%, transparent 74%), linear-gradient(135deg, #dfd0c4 0%, #aa6048 58%, #3e221a 100%)',
+  slate:
+    'radial-gradient(circle at 70% 25%, #597ca2 0%, rgba(89,124,162,0.34) 45%, transparent 72%), linear-gradient(135deg, #cfd5dc 0%, #657b91 58%, #222e3a 100%)',
+  ochre:
+    'radial-gradient(circle at 40% 35%, #c79a3b 0%, rgba(199,154,59,0.34) 45%, transparent 74%), linear-gradient(135deg, #e2d7be 0%, #a58442 58%, #3f321b 100%)',
+  plum:
+    'radial-gradient(circle at 65% 65%, #9a6584 0%, rgba(154,101,132,0.32) 46%, transparent 72%), linear-gradient(135deg, #dcd0d7 0%, #865f75 58%, #35212d 100%)',
+};
+---
+
+<section
+  id="hobby"
+  aria-labelledby="hobby-heading"
+  class="relative px-site-margin py-section-high"
+>
+  <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-[5] bg-neutral-100"></div>
+
+  <div class="relative z-20">
+    {/* Editorial intro inspired by patrykignaczak.com */}
+    <div class="grid grid-cols-12 gap-gutter pb-10 sm:pb-14" data-reveal-block>
+    <div class="col-span-12 lg:col-span-6">
+      <p class="type-author-semibold-14 mb-3 text-neutral-700">
+        {siteContent.hobby.eyebrow}
+      </p>
+      <h2 id="hobby-heading" class="type-clash-semibold-xl text-neutral-900">
+        {siteContent.hobby.headline}
+      </h2>
+    </div>
+    <div class="col-span-12 flex items-end lg:col-span-5 lg:col-start-8">
+      <p class="type-author-medium-18 max-w-[50ch]">
+        {siteContent.hobby.intro}
+      </p>
+    </div>
+  </div>
+
+  {/* Photo Gallery: Black & white by default, true colour on hover / tap / scroll-into-view */}
+  <ul
+    class="grid grid-cols-1 gap-gutter sm:grid-cols-2 lg:grid-cols-3 items-start"
+    aria-label="Photo gallery"
+  >
+    {
+      photos.map((photo) => (
+        <li class="group" data-reveal-block>
+          <button
+            type="button"
+            data-hobby-photo-trigger
+            aria-pressed="false"
+            aria-label={`${photo.title} — toggle colour preview`}
+            class="block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900 rounded-lg"
+          >
+            <MediaSlot
+              slot={photo.media}
+              loading="lazy"
+              grayscaleReveal={true}
+              touchRevealOnView={true}
+              decorativePlaceholder={true}
+            />
+          </button>
+          <div class="mt-2.5 flex items-baseline justify-between gap-3">
+            <p class="font-author text-sm font-semibold text-neutral-900">{photo.title}</p>
+            <span class="font-author text-xs text-neutral-700">{photo.caption}</span>
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+
+  {/* Video Tiles: muted looping previews that play on hover, click to open full size */}
+  <div class="mt-14 pt-10 border-t border-neutral-900/15 sm:mt-20">
+    <div class="mb-6 flex flex-wrap items-baseline justify-between gap-3" data-reveal-block>
+      <h3 class="type-clash-semibold-32 text-neutral-900">Motion &amp; Video Clips</h3>
+      <span class="type-author-semibold-14 text-neutral-700">
+        Hover to preview · Click to expand
+      </span>
+    </div>
+
+    <ul
+      class="grid grid-cols-1 gap-gutter sm:grid-cols-2 lg:grid-cols-3"
+      aria-label="Video tiles"
+    >
+      {
+        videos.map((video) => {
+          const hasVideo = Boolean(video.src && video.src.trim().length > 0);
+          const gradient = videoToneGradients[video.tone ?? 'terracotta'];
+          return (
+            <li data-reveal-block>
+              <button
+                type="button"
+                data-video-tile
+                data-video-src={video.src}
+                data-video-title={video.title}
+                data-video-caption={video.caption}
+                data-video-path={video.placeholderPath}
+                data-video-tone={video.tone ?? 'terracotta'}
+                aria-label={`Open full-size video: ${video.title}`}
+                class="media-reveal-card group relative block w-full aspect-video overflow-hidden rounded-lg bg-neutral-900/10 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+              >
+                {hasVideo ? (
+                  <video
+                    data-preview-video
+                    src={video.src}
+                    poster={video.poster || undefined}
+                    muted
+                    loop
+                    playsinline
+                    preload="none"
+                    class="media-reveal-target h-full w-full object-cover"
+                  />
+                ) : (
+                  <div
+                    class="media-reveal-target relative flex h-full w-full flex-col justify-between p-4 select-none"
+                    style={`background-image: ${gradient};`}
+                  >
+                    <div
+                      aria-hidden="true"
+                      class="pointer-events-none absolute inset-0 opacity-20"
+                      style="background-image: linear-gradient(to right, rgba(242,237,228,0.45) 1px, transparent 1px), linear-gradient(to bottom, rgba(242,237,228,0.45) 1px, transparent 1px); background-size: 40px 40px;"
+                    />
+                    <div class="relative z-10 flex items-center justify-between gap-2">
+                      <span class="rounded-sm bg-neutral-900/75 px-2.5 py-1 font-author text-[0.72rem] font-semibold tracking-[0.06em] uppercase text-neutral-100">
+                        {video.placeholderLabel}
+                      </span>
+                      <span class="rounded-sm bg-neutral-100/85 px-2 py-0.5 font-mono text-[0.68rem] text-neutral-900">
+                        {video.duration}
+                      </span>
+                    </div>
+                    <div class="relative z-10 flex items-center justify-between gap-2">
+                      <span class="rounded-sm bg-neutral-900/70 px-2.5 py-1 font-mono text-[0.72rem] text-neutral-100/95">
+                        Drop video → {video.placeholderPath}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Subtle centered play indicator */}
+                <span
+                  aria-hidden="true"
+                  class="pointer-events-none absolute inset-0 flex items-center justify-center"
+                >
+                  <span class="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-900/75 text-neutral-100 transition-transform duration-300 group-hover:scale-110">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                      <path d="M4 2.5l9 5.5-9 5.5V2.5z" />
+                    </svg>
+                  </span>
+                </span>
+              </button>
+              <div class="mt-2.5 flex items-baseline justify-between gap-3">
+                <p class="font-author text-sm font-semibold text-neutral-900">{video.title}</p>
+                <span class="font-author text-xs text-neutral-700">{video.caption}</span>
+              </div>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+
+  {/* Full-size Video Lightbox Modal */}
+  <dialog
+    id="hobby-video-modal"
+    data-lenis-prevent
+    aria-labelledby="hobby-modal-title"
+    class="m-auto w-[min(94vw,68rem)] rounded-lg border border-neutral-100/15 bg-neutral-900 p-0 text-neutral-100 shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-xs"
+  >
+    <div class="flex flex-col">
+      <div class="flex items-center justify-between gap-4 border-b border-neutral-100/15 px-5 py-3.5">
+        <div>
+          <h4 id="hobby-modal-title" class="type-author-semibold-18 text-neutral-100"></h4>
+          <p id="hobby-modal-caption" class="font-author text-xs text-neutral-100/65"></p>
+        </div>
+        <button
+          type="button"
+          id="hobby-modal-close"
+          aria-label="Close video modal"
+          class="cursor-pointer rounded-sm border border-neutral-100/25 px-3 py-1.5 font-author text-xs font-semibold uppercase tracking-[0.05em] text-neutral-100 transition-colors hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-100"
+        >
+          Close (Esc)
+        </button>
+      </div>
+
+      <div id="hobby-modal-stage" class="relative aspect-video w-full bg-black">
+        <video
+          id="hobby-modal-video"
+          controls
+          playsinline
+          class="hidden h-full w-full object-contain"
+        ></video>
+        <div
+          id="hobby-modal-placeholder"
+          class="flex h-full w-full flex-col items-center justify-center gap-3 p-8 text-center"
+        >
+          <span class="rounded-sm bg-neutral-100/10 px-3 py-1 font-author text-xs font-semibold tracking-[0.06em] uppercase text-neutral-100">
+            Empty Video Slot — Ready for your MP4/WebM
+          </span>
+          <p id="hobby-modal-path" class="font-mono text-sm text-neutral-100/80"></p>
+          <p class="max-w-[44ch] font-author text-sm text-neutral-100/60">
+            Drop your video into <code class="text-neutral-100">/public/videos/</code> and set its <code class="text-neutral-100">src</code> in <code class="text-neutral-100">src/data/content.ts</code> to play full-size video here.
+          </p>
+        </div>
+      </div>
+    </div>
+  </dialog>
+  </div>
+</section>
+
+<script>
+  let hobbyObserver: IntersectionObserver | undefined;
+  let hobbyController: AbortController | undefined;
+
+  function initHobby() {
+    hobbyObserver?.disconnect();
+    hobbyController?.abort();
+
+    const controller = new AbortController();
+    hobbyController = controller;
+    const { signal } = controller;
+
+    const isTouchLike = window.matchMedia('(hover: none), (pointer: coarse)');
+
+    // 1) Touch tap-to-toggle colour on photos
+    const photoTriggers = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-hobby-photo-trigger]'),
+    );
+    photoTriggers.forEach((btn) => {
+      btn.addEventListener(
+        'click',
+        () => {
+          const card = btn.querySelector<HTMLElement>('[data-color-slot]');
+          if (!card) return;
+          const next = !card.classList.contains('is-revealed');
+          card.classList.toggle('is-revealed', next);
+          btn.setAttribute('aria-pressed', String(next));
+        },
+        { signal },
+      );
+    });
+
+    // 2) On touch devices, also reveal colour smoothly when photo scrolls into view
+    const touchSlots = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-touch-reveal="true"]'),
+    );
+    if (touchSlots.length && isTouchLike.matches && 'IntersectionObserver' in window) {
+      hobbyObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-revealed');
+              const btn = entry.target.closest('button');
+              if (btn) btn.setAttribute('aria-pressed', 'true');
+            }
+          });
+        },
+        { threshold: 0.55 },
+      );
+      touchSlots.forEach((slot) => hobbyObserver?.observe(slot));
+    }
+
+    // 3) Video tiles: muted looping preview on hover + click to open full size
+    const modal = document.getElementById('hobby-video-modal') as HTMLDialogElement | null;
+    const modalTitle = document.getElementById('hobby-modal-title');
+    const modalCaption = document.getElementById('hobby-modal-caption');
+    const modalVideo = document.getElementById('hobby-modal-video') as HTMLVideoElement | null;
+    const modalPlaceholder = document.getElementById('hobby-modal-placeholder');
+    const modalPath = document.getElementById('hobby-modal-path');
+    const modalClose = document.getElementById('hobby-modal-close');
+
+    let lastTrigger: HTMLElement | null = null;
+
+    const closeModal = () => {
+      if (!modal?.open) return;
+      modalVideo?.pause();
+      if (modalVideo) modalVideo.removeAttribute('src');
+      modal.close();
+      lastTrigger?.focus({ preventScroll: true });
+    };
+
+    modalClose?.addEventListener('click', closeModal, { signal });
+    modal?.addEventListener(
+      'click',
+      (e) => {
+        if (e.target === modal) closeModal();
+      },
+      { signal },
+    );
+    modal?.addEventListener(
+      'close',
+      () => {
+        modalVideo?.pause();
+      },
+      { signal },
+    );
+
+    const videoTiles = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-video-tile]'));
+    videoTiles.forEach((tile) => {
+      const preview = tile.querySelector<HTMLVideoElement>('[data-preview-video]');
+
+      if (preview) {
+        tile.addEventListener(
+          'pointerenter',
+          (e) => {
+            if (e.pointerType !== 'touch') preview.play().catch(() => {});
+          },
+          { signal },
+        );
+        tile.addEventListener(
+          'pointerleave',
+          () => {
+            preview.pause();
+            preview.currentTime = 0;
+          },
+          { signal },
+        );
+      }
+
+      tile.addEventListener(
+        'click',
+        () => {
+          if (!modal) return;
+          lastTrigger = tile;
+          const src = tile.dataset.videoSrc || '';
+          const title = tile.dataset.videoTitle || '';
+          const caption = tile.dataset.videoCaption || '';
+          const path = tile.dataset.videoPath || '';
+
+          if (modalTitle) modalTitle.textContent = title;
+          if (modalCaption) modalCaption.textContent = caption;
+
+          if (src && modalVideo && modalPlaceholder) {
+            modalPlaceholder.classList.add('hidden');
+            modalVideo.classList.remove('hidden');
+            modalVideo.src = src;
+            modalVideo.play().catch(() => {});
+          } else if (modalVideo && modalPlaceholder) {
+            modalVideo.classList.add('hidden');
+            modalPlaceholder.classList.remove('hidden');
+            if (modalPath) modalPath.textContent = path;
+          }
+
+          modal.showModal();
+        },
+        { signal },
+      );
+    });
+  }
+
+  document.addEventListener('astro:page-load', initHobby);
+  document.addEventListener('astro:before-swap', () => {
+    hobbyObserver?.disconnect();
+    hobbyController?.abort();
+  });
+</script>

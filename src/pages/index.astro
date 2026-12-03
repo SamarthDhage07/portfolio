@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HeroSection from '../components/HeroSection.astro';
+import AboutSection from '../components/AboutSection.astro';
+import WorkSection from '../components/WorkSection.astro';
+import AchievementsSection from '../components/AchievementsSection.astro';
+import HobbySection from '../components/HobbySection.astro';
+import FaqSection from '../components/FaqSection.astro';
+import ContactSection from '../components/ContactSection.astro';
+---
+
+<BaseLayout>
+  <HeroSection />
+  <AboutSection />
+  <WorkSection />
+  <AchievementsSection />
+  <HobbySection />
+  <FaqSection />
+  <ContactSection />
+</BaseLayout>
+
+<script>
+  import { initScrollReveals, cleanupScrollReveals } from '../scripts/scrollReveals';
+
+  document.addEventListener('astro:page-load', initScrollReveals);
+  document.addEventListener('astro:before-swap', cleanupScrollReveals);
+</script>

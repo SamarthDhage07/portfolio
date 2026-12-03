@@ -1,0 +1,67 @@
+---
+import { siteContent } from '../data/content';
+import SwapCta from './SwapCta.astro';
+---
+
+<section
+  id="contact"
+  aria-labelledby="contact-heading"
+  class="relative flex min-h-[60svh] sm:min-h-[75svh] items-center px-site-margin py-section-high"
+>
+  <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-[5] bg-neutral-100"></div>
+
+  <div class="relative z-20 mx-auto grid w-full max-w-none grid-cols-12 gap-gutter">
+    <div class="col-span-12 lg:col-span-10 lg:col-start-2 text-center" data-reveal-block>
+      <p class="type-author-semibold-14 mb-4 text-neutral-700">
+        {siteContent.contact.eyebrow}
+      </p>
+
+      <h2 id="contact-heading" class="type-clash-semibold-3xl text-neutral-900">
+        {siteContent.contact.headline}
+      </h2>
+
+      <p class="type-author-medium-24 mx-auto mt-6 max-w-[46ch]">
+        {siteContent.contact.subcopy}
+      </p>
+
+      <div class="mt-10 flex flex-wrap items-center justify-center gap-4 md:mt-12">
+        <SwapCta
+          href={`mailto:${siteContent.contact.email}`}
+          label={siteContent.contact.ctaLabel}
+          variant="black"
+          size="lg"
+          icon={true}
+        />
+      </div>
+
+      {/* Direct email + social links */}
+      <div class="mt-14 border-t border-neutral-900/15 pt-8">
+        <div class="flex flex-col items-center justify-between gap-6 sm:flex-row">
+          <a
+            href={`mailto:${siteContent.contact.email}`}
+            class="type-author-semibold-18 break-all sm:break-normal text-neutral-900 underline decoration-neutral-900/30 underline-offset-4 transition-colors hover:decoration-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+          >
+            {siteContent.contact.emailDisplay}
+          </a>
+
+          <ul class="flex flex-wrap items-center justify-center gap-6 sm:gap-8" aria-label="Social links">
+            {
+              siteContent.contact.socials.map((social) => (
+                <li>
+                  <a
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="type-author-semibold-16 text-neutral-900 underline decoration-neutral-900/25 underline-offset-4 transition-colors hover:decoration-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+                  >
+                    {social.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
