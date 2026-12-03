@@ -357,22 +357,6 @@ body {
   }
 }
 
-/* Subtle song-beat micro-vibration (active only while background audio plays) */
-html.is-beat-active [data-hero-bg] {
-  translate: var(--beat-x, 0px) var(--beat-y, 0px);
-  scale: calc(1.005 + var(--beat-bump, 0));
-  will-change: translate, scale;
-}
-
-html.is-beat-active [data-hero-wordmark],
-html.is-beat-active [data-hero-signature],
-html.is-beat-active #page-main > section:not(#top) > .relative.z-20,
-html.is-beat-active footer > .relative.z-20 {
-  translate: var(--beat-x, 0px) var(--beat-y, 0px);
-  scale: var(--beat-s, 1);
-  will-change: translate, scale;
-}
-
 /* View transition slide wipe */
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -381,14 +365,6 @@ html.is-beat-active footer > .relative.z-20 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html.is-beat-active [data-hero-bg],
-  html.is-beat-active [data-hero-wordmark],
-  html.is-beat-active [data-hero-signature],
-  html.is-beat-active #page-main > section:not(#top) > .relative.z-20,
-  html.is-beat-active footer > .relative.z-20 {
-    translate: none !important;
-    scale: none !important;
-  }
   html {
     scroll-behavior: auto;
   }
