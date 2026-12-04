@@ -112,6 +112,12 @@ export const siteContent = {
       width: 1376,
       height: 768,
     },
+    revealImage: {
+      src: '/images/hero-reveal.jpg',
+      alt: 'Samarth Dhage smiling beside sunlit trees by a window',
+      width: 1024,
+      height: 571,
+    },
     reel: {
       src: '',
       placeholderPath: '/videos/hero-reel.mp4',

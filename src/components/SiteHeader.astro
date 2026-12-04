@@ -6,59 +6,9 @@ import { siteContent } from '../data/content';
   {/* Dark slate blurred scrim matching #303d57cc */}
   <div data-menu-scrim aria-hidden="true" class="c-menu-scrim"></div>
 
-  {/* Centered expanding #8eb2ff card container (matches FinalFinal structure & animation) */}
+  {/* Compact centered #8eb2ff pill card (expands cleanly on Menu click) */}
   <header class="c-menu-header_container" data-menu-container>
-    {/* Brand / Left + Expanding Bottom Wordmark */}
-    <div class="c-menu-header_brand" data-menu-brand>
-      <div class="c-menu-header_brand-inner" data-menu-brand-inner>
-        <div class="c-menu-header_copyright">
-          <span>{siteContent.nav.copyright}</span>
-        </div>
-
-        <div class="c-menu-header_caption">
-          <span class="c-menu-header_caption-item">Frontend developer</span>
-          <span class="c-menu-header_caption-item">&amp; UI/UX designer.</span>
-        </div>
-
-        <div class="c-menu-header_logo-wrapper">
-          <a
-            href="/"
-            aria-label={siteContent.nav.homeLabel}
-            data-menu-logo
-            class="c-menu-header_logo group"
-          >
-            {/* Vector wordmark: scales smoothly from compact bar width to full card width */}
-            <span class="c-menu-header_logoMark">
-              <svg
-                viewBox="-10 -10 660 122"
-                class="c-menu-header_wordmarkSvg"
-                aria-hidden="true"
-                focusable="false"
-                preserveAspectRatio="xMinYMid meet"
-                overflow="visible"
-              >
-                <text
-                  x="0"
-                  y="92"
-                  fill="currentColor"
-                  stroke="currentColor"
-                  stroke-width="3"
-                  paint-order="stroke"
-                  font-family="'Clash Grotesk', sans-serif"
-                  font-weight="700"
-                  font-size="110"
-                  letter-spacing="-4"
-                >
-                  SAMARTH
-                </text>
-              </svg>
-            </span>
-          </a>
-        </div>
-      </div>
-    </div>
-
-    {/* Top-Right Actions: Menu/Close pill + Let's talk pill */}
+    {/* Action Pills: Menu/Close + Let's talk */}
     <div class="c-menu-header_actions">
       <button
         type="button"
@@ -145,9 +95,9 @@ import { siteContent } from '../data/content';
 
 <style>
   .c-menu-header {
-    --menu-blue: #8eb2ff;
-    --menu-ink: #000000;
-    --menu-scrim: rgba(48, 61, 87, 0.8);
+    --menu-blue: #cc1c15;
+    --menu-ink: #ffffff;
+    --menu-scrim: rgba(18, 18, 18, 0.78);
     --menu-open-duration: 0.7s;
     --menu-close-duration: 0.25s;
     --menu-ease: cubic-bezier(0.23, 1, 0.32, 1); /* power4.out */
@@ -194,14 +144,13 @@ import { siteContent } from '../data/content';
       visibility 0s linear 0s;
   }
 
-  /* Floating #8eb2ff card container */
+  /* Compact floating #8eb2ff pill card */
   .c-menu-header_container {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 var(--spacing-gutter);
+    grid-template-columns: minmax(0, 1fr);
     width: 100%;
-    max-width: 43.75rem;
+    max-width: min(19rem, calc(100% - var(--container-padding) * 2));
     margin: 0 var(--container-padding);
     padding: var(--menu-padding);
     border-radius: var(--radius-lg);
@@ -209,7 +158,13 @@ import { siteContent } from '../data/content';
     color: var(--menu-ink);
     pointer-events: all;
     transform: translateY(0);
-    transition: transform 0.4s var(--menu-ease);
+    transition:
+      transform 0.4s var(--menu-ease),
+      max-width var(--menu-open-duration) var(--menu-ease);
+  }
+
+  .c-menu-header.is-open .c-menu-header_container {
+    max-width: min(27.5rem, calc(100% - var(--container-padding) * 2));
   }
 
   /* Scroll down hides floating bar; scroll up / top / open shows it */
@@ -218,201 +173,30 @@ import { siteContent } from '../data/content';
     transition-duration: 0.25s;
   }
 
-  /* Desktop brand / caption / logo wrapper */
-  @media (width >= 1000px) {
-    .c-menu-header_brand,
-    .c-menu-header_brand-inner {
-      display: contents;
-    }
-  }
-
-  @media (width < 1000px) {
-    .c-menu-header_brand {
-      position: absolute;
-      top: calc(100% - var(--menu-padding));
-      left: 0;
-      width: 100%;
-      padding: calc(var(--menu-padding) * 2) var(--menu-padding) var(--menu-padding);
-      background-color: var(--menu-blue);
-      border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-      clip-path: inset(0 0 0 0 round 0 0 var(--radius-lg) var(--radius-lg));
-      transition:
-        clip-path 0.4s var(--menu-ease),
-        opacity 0.25s var(--menu-ease);
-    }
-
-    /* Shrink mobile brand shelf slightly when scrolled down & closed */
-    .c-menu-header.is-mobile-compact:not(.is-open) .c-menu-header_brand {
-      clip-path: inset(0 0 calc(100% - 0.5rem) 0 round 0 0 var(--radius-lg) var(--radius-lg));
-      pointer-events: none;
-    }
-
-    .c-menu-header_brand-inner {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.5rem var(--spacing-gutter);
-      overflow: clip;
-    }
-  }
-
-  /* Copyright (shown in mobile brand shelf; desktop shows in overlay meta) */
-  .c-menu-header_copyright {
-    font-family: var(--font-author);
-    font-size: 0.78rem;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    overflow: clip;
-  }
-
-  @media (width >= 1000px) {
-    .c-menu-header_copyright {
-      display: none;
-    }
-  }
-
-  /* Top-left 2-line caption */
-  .c-menu-header_caption {
-    pointer-events: none;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    font-family: var(--font-author);
-    font-size: 0.78rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    overflow: clip;
-  }
-
-  @media (width >= 1000px) {
-    .c-menu-header_caption {
-      grid-column: 1 / span 1;
-      height: 100%;
-    }
-  }
-
-  .c-menu-header_caption-item {
-    line-height: 1.05;
-    position: relative;
-  }
-
-  @media (width >= 1000px) {
-    .c-menu-header_caption-item {
-      clip-path: inset(100% 0 0);
-      transform: translateY(-100%);
-      transition-property: transform, clip-path;
-      transition-duration: var(--menu-close-duration);
-      transition-timing-function: var(--menu-ease);
-    }
-
-    .c-menu-header.is-open .c-menu-header_caption-item {
-      clip-path: inset(0);
-      transform: translate(0);
-      transition-duration: calc(var(--menu-open-duration) * 0.9);
-    }
-
-    .c-menu-header.is-open .c-menu-header_caption-item:last-child {
-      transition-delay: calc(var(--menu-open-duration) * 0.1);
-    }
-  }
-
-  /* Logo wrapper: compact left in closed bar -> expands to full width at bottom when open! */
-  .c-menu-header_logo-wrapper {
-    pointer-events: none;
-    display: flex;
-    flex-direction: column;
-  }
-
-  @media (width >= 1000px) {
-    .c-menu-header_logo-wrapper {
-      position: absolute;
-      top: 50%;
-      left: var(--menu-padding);
-      width: 158px;
-      height: 24px;
-      transform: translateY(-50%);
-      transition-property: width, height;
-      transition-duration: calc(var(--menu-close-duration) * 0.5), var(--menu-open-duration);
-      transition-timing-function: var(--menu-ease);
-    }
-
-    .c-menu-header.is-open .c-menu-header_logo-wrapper {
-      --logo-delay: calc(var(--menu-open-duration) * 0.1);
-      width: calc(100% - var(--menu-padding) * 2);
-      height: calc(100% - var(--menu-padding) * 2);
-      transition-duration:
-        calc(var(--menu-open-duration) - var(--logo-delay)),
-        var(--menu-open-duration);
-      transition-delay: var(--logo-delay), 0s;
-    }
-  }
-
-  @media (width < 1000px) {
-    .c-menu-header_logo-wrapper {
-      grid-column: 1 / -1;
-      width: 100%;
-    }
-  }
-
-  .c-menu-header_logo {
-    pointer-events: auto;
-    position: relative;
-    z-index: 2;
-    display: block;
-    width: 100%;
-    margin-top: auto;
-    color: var(--menu-ink);
-    text-decoration: none;
-  }
-
-  .c-menu-header_logo:focus-visible {
-    outline: 2px solid var(--menu-ink);
-    outline-offset: 3px;
-    border-radius: 3px;
-  }
-
-  .c-menu-header_logoMark {
-    display: block;
-    width: 100%;
-  }
-
-  .c-menu-header_wordmarkSvg {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-
-  /* Top-Right Action Pills */
+  /* Action Pills */
   .c-menu-header_actions {
-    grid-column: 2 / span 1;
+    grid-column: 1 / -1;
     z-index: 3;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: space-between;
     gap: 0 var(--menu-padding);
-  }
-
-  @media (width < 1000px) {
-    .c-menu-header_actions {
-      grid-area: 1 / 1 / 2 / -1;
-    }
   }
 
   .c-button {
     display: inline-flex;
     align-items: center;
     justify-content: space-between;
-    column-gap: clamp(1rem, 0.75rem + 0.8vw, 2rem);
+    column-gap: clamp(0.75rem, 0.55rem + 0.65vw, 1.35rem);
     height: 32px;
     min-width: max-content;
-    padding: 0 12px;
+    padding: 0 11px;
     border-radius: var(--radius-lg);
     border: 1px solid var(--menu-ink);
     color: var(--menu-ink);
     background-color: transparent;
     font-family: var(--font-author);
-    font-size: clamp(0.78rem, 0.76rem + 0.1vw, 0.875rem);
+    font-size: clamp(0.76rem, 0.74rem + 0.1vw, 0.85rem);
     font-weight: 600;
     letter-spacing: 0.02em;
     text-transform: uppercase;
@@ -472,12 +256,6 @@ import { siteContent } from '../data/content';
     flex: 1;
   }
 
-  @media (width < 700px) {
-    .c-menu-header_cta {
-      min-width: 7.4rem;
-    }
-  }
-
   /* Hamburger <-> Cross icon */
   .c-menu-header_toggler-icon {
     display: grid;
@@ -526,7 +304,7 @@ import { siteContent } from '../data/content';
 
   /* Expanding Overlay Body */
   .c-menu-header_main {
-    grid-column: 2 / span 1;
+    grid-column: 1 / -1;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -534,22 +312,10 @@ import { siteContent } from '../data/content';
     opacity: 0;
     visibility: hidden;
     overflow: hidden;
-    transform: translate3d(0, -2rem, 0);
+    transform: translate3d(0, -1.5rem, 0);
     transition-property: height, visibility, opacity, transform;
     transition-duration: var(--menu-close-duration);
     transition-timing-function: var(--menu-ease);
-  }
-
-  @media (width < 700px) {
-    .c-menu-header_main {
-      grid-column: 1 / -1;
-    }
-  }
-
-  @media (width >= 1000px) {
-    .c-menu-header_main {
-      z-index: 1;
-    }
   }
 
   .c-menu-header.is-open .c-menu-header_main {
@@ -557,30 +323,15 @@ import { siteContent } from '../data/content';
     visibility: visible;
     transform: translate(0);
     transition-duration: var(--menu-open-duration);
-    height: 64svh;
-    min-height: 22rem;
-    max-height: 36rem;
-    padding-bottom: clamp(4.5rem, 11vw, 6.75rem);
-  }
-
-  @media (width < 1000px) {
-    .c-menu-header.is-open .c-menu-header_main {
-      height: min(54svh, calc(100svh - 9.5rem));
-      min-height: 15rem;
-      overflow-y: auto;
-      padding-bottom: 1.25rem;
-    }
+    height: min(26.5rem, calc(100svh - 7rem));
+    min-height: 18rem;
+    overflow-y: auto;
+    padding-bottom: 0.75rem;
   }
 
   .c-menu-header_nav {
     width: 100%;
-    padding-top: clamp(2.5rem, 8vh, 5.5rem);
-  }
-
-  @media (width < 1000px) {
-    .c-menu-header_nav {
-      padding-top: 2rem;
-    }
+    padding-top: 1.75rem;
   }
 
   .c-menu-header_nav-list {
@@ -710,12 +461,6 @@ import { siteContent } from '../data/content';
     color: color-mix(in srgb, var(--menu-ink) 78%, transparent);
   }
 
-  @media (width < 1000px) {
-    .c-menu-header_overlayCopy {
-      display: none;
-    }
-  }
-
   .c-menu-header_socials {
     display: flex;
     flex-wrap: wrap;
@@ -746,9 +491,6 @@ import { siteContent } from '../data/content';
   @media (prefers-reduced-motion: reduce) {
     .c-menu-scrim,
     .c-menu-header_container,
-    .c-menu-header_brand,
-    .c-menu-header_caption-item,
-    .c-menu-header_logo-wrapper,
     .c-button,
     .c-menu-header_cta::after,
     .c-menu-header_toggler-icon-burger,
@@ -806,7 +548,6 @@ import { siteContent } from '../data/content';
       const togglerLabel = this.querySelector<HTMLElement>('[data-menu-toggler-label]');
       const mainPanel = this.querySelector<HTMLElement>('[data-menu-main]');
       const scrim = this.querySelector<HTMLElement>('[data-menu-scrim]');
-      const logoLink = this.querySelector<HTMLAnchorElement>('[data-menu-logo]');
       const ctaLink = this.querySelector<HTMLAnchorElement>('[data-menu-cta]');
       const navLinks = Array.from(this.querySelectorAll<HTMLAnchorElement>('[data-menu-nav-link]'));
 
@@ -838,8 +579,6 @@ import { siteContent } from '../data/content';
       const syncScrollState = () => {
         ticking = false;
         const y = window.scrollY;
-        const compactMobile = !isOpen && y > 40;
-        this.classList.toggle('is-mobile-compact', compactMobile);
 
         if (isOpen || y <= 72) {
           this.classList.remove('is-scroll-hidden');
@@ -885,7 +624,6 @@ import { siteContent } from '../data/content';
 
         if (isOpen) {
           this.classList.remove('is-scroll-hidden');
-          this.classList.remove('is-mobile-compact');
           requestAnimationFrame(() => navLinks[0]?.focus({ preventScroll: true }));
         } else if (restoreFocus) {
           toggler.focus({ preventScroll: true });
@@ -962,9 +700,6 @@ import { siteContent } from '../data/content';
       });
       if (ctaLink) {
         ctaLink.addEventListener('click', (e) => handleSectionLink(ctaLink, e), { signal });
-      }
-      if (logoLink) {
-        logoLink.addEventListener('click', (e) => handleSectionLink(logoLink, e), { signal });
       }
 
       document.addEventListener(

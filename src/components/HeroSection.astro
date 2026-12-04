@@ -2,6 +2,7 @@
 import { siteContent } from '../data/content';
 
 const heroBg = siteContent.hero.backgroundImage;
+const heroReveal = siteContent.hero.revealImage;
 const displayChars = 'SAMARTH'.split('');
 ---
 
@@ -15,30 +16,45 @@ const displayChars = 'SAMARTH'.split('');
     {siteContent.meta.ownerName} — {siteContent.hero.tagline}
   </h1>
 
-  {/* Full-screen portrait + crisp vector SAMARTH wordmark + animated white signature */}
+  {/* Full-screen interactive water-reveal portraits + crisp vector SAMARTH wordmark + animated white signature */}
   <div
     data-hero-stage
     class="relative h-full w-full will-change-transform origin-center"
   >
-    <img
-      data-hero-bg
-      src={heroBg.src}
-      alt={heroBg.alt}
-      width={heroBg.width}
-      height={heroBg.height}
-      loading="eager"
-      decoding="sync"
-      fetchpriority="high"
-      class="block h-full w-full object-cover object-[50%_22%]"
-    />
+    <div data-hero-media class="pointer-events-none absolute inset-0 z-0">
+      {/* Image B hidden underneath (used seamlessly by WebGL fluid shader + CSS hover fallback) */}
+      <img
+        data-hero-fallback-b
+        src={heroReveal.src}
+        alt={heroReveal.alt}
+        width={heroReveal.width}
+        height={heroReveal.height}
+        loading="eager"
+        decoding="async"
+        class="hero-layer-b pointer-events-none absolute inset-0 z-0 block h-full w-full object-cover object-center"
+      />
+
+      {/* Image A (default visible hero background on top of Image B) */}
+      <img
+        data-hero-bg
+        src={heroBg.src}
+        alt={heroBg.alt}
+        width={heroBg.width}
+        height={heroBg.height}
+        loading="eager"
+        decoding="sync"
+        fetchpriority="high"
+        class="hero-layer-a pointer-events-none relative z-[1] block h-full w-full object-cover object-[50%_22%]"
+      />
+    </div>
 
     {/* Subtle lower vignette so red display type & white signature read crisply */}
     <div
       aria-hidden="true"
-      class="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] bg-gradient-to-t from-black/45 via-black/10 to-transparent"
+      class="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-[42%] bg-gradient-to-t from-black/45 via-black/10 to-transparent"
     ></div>
 
-    {/* Editorial red SAMARTH wordmark + overlaid animated white cursive signature */}
+    {/* Editorial red SAMARTH wordmark */}
     <div
       aria-hidden="true"
       class="pointer-events-none absolute bottom-[13%] left-1/2 z-10 inline-flex max-w-[94vw] -translate-x-1/2 items-center justify-center select-none sm:bottom-[10%]"
@@ -56,42 +72,38 @@ const displayChars = 'SAMARTH'.split('');
           </span>
         ))}
       </div>
-
-      {/* White handwritten "Smarth" signature animating smoothly across the wordmark */}
-      <div class="pointer-events-none absolute left-1/2 top-1/2 z-20 aspect-[180/135] w-[47%] -translate-x-1/2 -translate-y-[47%]">
-        <svg
-          data-hero-signature
-          viewBox="0 0 180 135"
-          preserveAspectRatio="xMidYMid meet"
-          class="h-full w-full overflow-visible"
-        >
-        <g
-          fill="none"
-          stroke="#ffffff"
-          stroke-width="2.15"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          style="filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.36));"
-        >
-          {/* Ornate capital S loop & under-belly sweep */}
-          <path
-            data-sig-stroke="1"
-            d="M55 55 C53 78, 41 120, 27 127 C20 128, 16 118, 15 98 C14 63, 13 22, 10 6 C8 4, 5 7, 6 18 C9 40, 23 58, 47 69 C65 78, 70 89, 61 99 C50 107, 25 110, 21 107 C25 101, 51 89, 68 83"
-          />
-          {/* Inner flourish & "marth" cursive wordmark */}
-          <path
-            data-sig-stroke="2"
-            d="M39 84 C36 81, 44 70, 47 64 C51 72, 59 84, 67 90 C68 80, 69 74, 70 75 C70 81, 69 86, 71 85 C73 79, 75 73, 76 74 C77 80, 77 84, 79 83 C81 77, 82 72, 83 73 C84 80, 85 83, 89 80 C95 73, 100 66, 103 65 C98 64, 93 71, 93 78 C94 81, 100 79, 103 72 C105 66, 105 66, 105 74 C106 78, 110 75, 114 67 C115 62, 115 58, 118 59 C120 61, 119 67, 122 69 C125 70, 129 61, 134 47 C137 38, 138 35, 138 35 C136 47, 134 59, 135 65 C137 68, 143 60, 147 45 C150 37, 151 33, 151 33 C148 46, 145 59, 146 64 C149 56, 152 50, 154 51 C154 58, 156 63, 162 63 C167 63, 171 59, 174 55"
-          />
-          {/* "t" crossbar */}
-          <path
-            data-sig-stroke="3"
-            d="M120 47 C130 42, 143 39, 155 38"
-          />
-        </g>
-      </svg>
-      </div>
     </div>
+
+    {/* Transparent-backdrop WebGL reveal canvas: paints Image B over Image A & SAMARTH wordmark where cursor moves, keeping white signature (#ffffff) intact above at z-20 */}
+    <canvas
+      data-hero-water-canvas
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 z-[15] block h-full w-full opacity-0 transition-opacity duration-300"
+    ></canvas>
+
+    {/* Full-width edge-to-edge white handwritten signature overlay */}
+    <svg
+      data-hero-signature
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 z-20 h-full w-full overflow-hidden opacity-0"
+    >
+      <g
+        data-sig-group
+        fill="none"
+        stroke="#ffffff"
+        stroke-width="2.45"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        style="filter: drop-shadow(0 2px 7px rgba(0, 0, 0, 0.4));"
+      >
+        <path data-sig-stroke="0" d="" />
+        <path data-sig-stroke="1" d="" />
+        <path data-sig-stroke="2" d="" />
+        <path data-sig-stroke="3" d="" />
+        <path data-sig-stroke="4" d="" />
+        <path data-sig-stroke="5" d="" />
+      </g>
+    </svg>
   </div>
 
   {/* Subtle darkening scrim as the dark About sheet slides over the Hero */}
@@ -102,33 +114,171 @@ const displayChars = 'SAMARTH'.split('');
   ></div>
 </section>
 
+<style>
+  [data-hero-section].is-water-fallback .hero-layer-a,
+  [data-hero-section].is-water-fallback [data-hero-wordmark] {
+    transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (hover: hover) {
+    [data-hero-section].is-water-fallback:hover .hero-layer-a,
+    [data-hero-section].is-water-fallback:hover [data-hero-wordmark] {
+      opacity: 0;
+    }
+  }
+</style>
+
 <script>
   import gsap from 'gsap';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { initHeroWaterReveal, type HeroWaterController } from '../scripts/heroWaterReveal';
 
   gsap.registerPlugin(ScrollTrigger);
 
   let ctx: gsap.Context | undefined;
+  let resizeCleanup: (() => void) | undefined;
+  let waterController: HeroWaterController | undefined;
 
   function initHero() {
     ctx?.revert();
+    resizeCleanup?.();
+    resizeCleanup = undefined;
+    waterController?.destroy();
+    waterController = undefined;
 
     const heroSection = document.querySelector<HTMLElement>('[data-hero-section]');
     const heroStage = document.querySelector<HTMLElement>('[data-hero-stage]');
     const heroScrim = document.querySelector<HTMLElement>('[data-hero-scrim]');
-    const heroBg = document.querySelector<HTMLElement>('[data-hero-bg]');
+    const heroMedia = document.querySelector<HTMLElement>('[data-hero-media]');
+    const heroBg = document.querySelector<HTMLImageElement>('[data-hero-bg]');
+    const heroFallbackB = document.querySelector<HTMLImageElement>('[data-hero-fallback-b]');
+    const waterCanvas = document.querySelector<HTMLCanvasElement>('[data-hero-water-canvas]');
+    const wordmarkEl = document.querySelector<HTMLElement>('[data-hero-wordmark]');
     const heroChars = Array.from(document.querySelectorAll<HTMLElement>('[data-hero-char]'));
+    const sigSvg = document.querySelector<SVGSVGElement>('[data-hero-signature]');
+    const sigGroup = document.querySelector<SVGGElement>('[data-sig-group]');
     const sigPaths = Array.from(
       document.querySelectorAll<SVGPathElement>('[data-hero-signature] [data-sig-stroke]'),
     );
     const aboutSection = document.getElementById('about');
     if (!heroSection || !heroStage) return;
 
+    if (waterCanvas) {
+      waterController = initHeroWaterReveal(heroSection, waterCanvas, {
+        imageA: heroBg?.getAttribute('src') || undefined,
+        imageB: heroFallbackB?.getAttribute('src') || undefined,
+      });
+    }
+
+    let introStarted = false;
+    let introDone = false;
+
+    const buildSignatureGeometry = (): number[] => {
+      if (!sigSvg || !wordmarkEl || sigPaths.length < 6) return [];
+
+      const stageRect = heroStage.getBoundingClientRect();
+      const wordRect = wordmarkEl.getBoundingClientRect();
+      const W = Math.max(stageRect.width, 320);
+      const H = Math.max(stageRect.height, 460);
+
+      sigSvg.setAttribute('viewBox', `0 0 ${W.toFixed(1)} ${H.toFixed(1)}`);
+      if (sigGroup) {
+        sigGroup.setAttribute('stroke-width', W < 640 ? '1.95' : '2.45');
+      }
+
+      const cx = wordRect.left - stageRect.left + wordRect.width / 2;
+      const cy = wordRect.top - stageRect.top + wordRect.height / 2;
+      // Slightly larger editorial presence across SAMARTH
+      const sigW = Math.min(W * 0.72, Math.max(wordRect.width * 0.62, 185));
+      const sigH = sigW * (135 / 180);
+      const sx0 = cx - sigW / 2;
+      const sy0 = cy - sigH * 0.47;
+      const s = sigW / 180;
+
+      const pt = (x: number, y: number) =>
+        `${(sx0 + x * s).toFixed(1)} ${(sy0 + y * s).toFixed(1)}`;
+      const hx = sx0 + 174 * s;
+
+      // 0: Smooth lead-in sweep starting from the left edge of the viewport into S's outer spine
+      const leadInPath =
+        `M-8 ${(sy0 + 105 * s).toFixed(1)} ` +
+        `C${(sx0 * 0.42).toFixed(1)} ${(sy0 + 114 * s).toFixed(1)}, ` +
+        `${(sx0 - 16 * s).toFixed(1)} ${(sy0 + 116 * s).toFixed(1)}, ${pt(15, 98)}`;
+
+      // 1: Capital S spine ascending up through top loop and sweeping across the lower belly
+      const sMainPath =
+        `M${pt(15, 98)} ` +
+        `C${pt(14, 63)}, ${pt(13, 22)}, ${pt(10, 6)} ` +
+        `C${pt(8, 4)}, ${pt(5, 7)}, ${pt(6, 18)} ` +
+        `C${pt(9, 40)}, ${pt(23, 58)}, ${pt(47, 69)} ` +
+        `C${pt(65, 78)}, ${pt(70, 89)}, ${pt(61, 99)} ` +
+        `C${pt(50, 107)}, ${pt(25, 110)}, ${pt(21, 107)} ` +
+        `C${pt(25, 101)}, ${pt(51, 89)}, ${pt(68, 83)}`;
+
+      // 2: Lower S bowl curl completing gracefully down and up to inner peak (55, 55)
+      const sCurlPath =
+        `M${pt(15, 98)} ` +
+        `C${pt(16, 118)}, ${pt(20, 128)}, ${pt(27, 127)} ` +
+        `C${pt(41, 120)}, ${pt(53, 78)}, ${pt(55, 55)}`;
+
+      // 3: Inner flourish & cursive "marth"
+      const marthPath =
+        `M${pt(39, 84)} ` +
+        `C${pt(36, 81)}, ${pt(44, 70)}, ${pt(47, 64)} ` +
+        `C${pt(51, 72)}, ${pt(59, 84)}, ${pt(67, 90)} ` +
+        `C${pt(68, 80)}, ${pt(69, 74)}, ${pt(70, 75)} ` +
+        `C${pt(70, 81)}, ${pt(69, 86)}, ${pt(71, 85)} ` +
+        `C${pt(73, 79)}, ${pt(75, 73)}, ${pt(76, 74)} ` +
+        `C${pt(77, 80)}, ${pt(77, 84)}, ${pt(79, 83)} ` +
+        `C${pt(81, 77)}, ${pt(82, 72)}, ${pt(83, 73)} ` +
+        `C${pt(84, 80)}, ${pt(85, 83)}, ${pt(89, 80)} ` +
+        `C${pt(95, 73)}, ${pt(100, 66)}, ${pt(103, 65)} ` +
+        `C${pt(98, 64)}, ${pt(93, 71)}, ${pt(93, 78)} ` +
+        `C${pt(94, 81)}, ${pt(100, 79)}, ${pt(103, 72)} ` +
+        `C${pt(105, 66)}, ${pt(105, 66)}, ${pt(105, 74)} ` +
+        `C${pt(106, 78)}, ${pt(110, 75)}, ${pt(114, 67)} ` +
+        `C${pt(115, 62)}, ${pt(115, 58)}, ${pt(118, 59)} ` +
+        `C${pt(120, 61)}, ${pt(119, 67)}, ${pt(122, 69)} ` +
+        `C${pt(125, 70)}, ${pt(129, 61)}, ${pt(134, 47)} ` +
+        `C${pt(137, 38)}, ${pt(138, 35)}, ${pt(138, 35)} ` +
+        `C${pt(136, 47)}, ${pt(134, 59)}, ${pt(135, 65)} ` +
+        `C${pt(137, 68)}, ${pt(143, 60)}, ${pt(147, 45)} ` +
+        `C${pt(150, 37)}, ${pt(151, 33)}, ${pt(151, 33)} ` +
+        `C${pt(148, 46)}, ${pt(145, 59)}, ${pt(146, 64)} ` +
+        `C${pt(149, 56)}, ${pt(152, 50)}, ${pt(154, 51)} ` +
+        `C${pt(154, 58)}, ${pt(156, 63)}, ${pt(162, 63)} ` +
+        `C${pt(167, 63)}, ${pt(171, 59)}, ${pt(174, 55)}`;
+
+      // 4: "t" crossbar
+      const tBarPath =
+        `M${pt(120, 47)} C${pt(130, 42)}, ${pt(143, 39)}, ${pt(155, 38)}`;
+
+      // 5: Seamless exit sweep from the end of "h" all the way to the right edge of the website
+      const leadOutPath =
+        `M${pt(174, 55)} ` +
+        `C${(hx + 45 * s).toFixed(1)} ${(sy0 + 42 * s).toFixed(1)}, ` +
+        `${(hx + (W - hx) * 0.62).toFixed(1)} ${(sy0 + 74 * s).toFixed(1)}, ` +
+        `${(W + 8).toFixed(1)} ${(sy0 + 60 * s).toFixed(1)}`;
+
+      const dList = [leadInPath, sMainPath, sCurlPath, marthPath, tBarPath, leadOutPath];
+      const lengths: number[] = [];
+
+      sigPaths.forEach((pathEl, i) => {
+        pathEl.setAttribute('d', dList[i] ?? '');
+        lengths.push(pathEl.getTotalLength());
+      });
+
+      return lengths;
+    };
+
+    const lengths = buildSignatureGeometry();
+    if (sigSvg) sigSvg.style.opacity = '1';
+
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
-      gsap.set([heroStage, heroBg, ...heroChars], { clearProps: 'all', opacity: 1, yPercent: 0 });
-      sigPaths.forEach((p) => {
-        const len = p.getTotalLength();
+      gsap.set([heroStage, heroMedia, ...heroChars], { clearProps: 'all', opacity: 1, yPercent: 0 });
+      sigPaths.forEach((p, idx) => {
+        const len = lengths[idx] ?? p.getTotalLength();
         p.style.strokeDasharray = `${len}`;
         p.style.strokeDashoffset = '0';
       });
@@ -136,12 +286,44 @@ const displayChars = 'SAMARTH'.split('');
       return;
     }
 
-    ctx = gsap.context(() => {
-      const introTl = gsap.timeline({ paused: true });
+    const onResize = () => {
+      const updatedLens = buildSignatureGeometry();
+      if (introDone) {
+        sigPaths.forEach((p, idx) => {
+          const len = updatedLens[idx] ?? p.getTotalLength();
+          p.style.strokeDasharray = `${len}`;
+          p.style.strokeDashoffset = '0';
+        });
+      } else if (!introStarted) {
+        sigPaths.forEach((p, idx) => {
+          const len = updatedLens[idx] ?? p.getTotalLength();
+          gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
+        });
+      }
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    let active = true;
+    document.fonts?.ready
+      .then(() => {
+        if (active) onResize();
+      })
+      .catch(() => {});
+    resizeCleanup = () => {
+      active = false;
+      window.removeEventListener('resize', onResize);
+    };
 
-      if (heroBg) {
+    ctx = gsap.context(() => {
+      const introTl = gsap.timeline({
+        paused: true,
+        onComplete: () => {
+          introDone = true;
+        },
+      });
+
+      if (heroMedia) {
         introTl.fromTo(
-          heroBg,
+          heroMedia,
           { opacity: 0 },
           { opacity: 1, duration: 0.65, ease: 'power2.out' },
         );
@@ -158,33 +340,65 @@ const displayChars = 'SAMARTH'.split('');
             stagger: 0.045,
             ease: 'power3.out',
           },
-          heroBg ? '>-0.35' : 0,
+          heroMedia ? '>-0.35' : 0,
         );
       }
 
-      if (sigPaths.length > 0) {
-        const durations = [0.85, 1.35, 0.28];
-        const eases = ['power2.inOut', 'power1.inOut', 'power2.out'];
-
+      if (sigPaths.length >= 6) {
         sigPaths.forEach((path, idx) => {
-          const len = path.getTotalLength();
+          const len = lengths[idx] ?? path.getTotalLength();
           gsap.set(path, {
             strokeDasharray: len,
             strokeDashoffset: len,
           });
-          introTl.to(
-            path,
-            {
-              strokeDashoffset: 0,
-              duration: durations[idx] ?? 0.6,
-              ease: eases[idx] ?? 'power2.out',
-            },
-            idx === 0 ? '>-0.25' : '>-0.06',
-          );
         });
+
+        // Unhurried, left-to-right full-screen edge sweep
+        introTl
+          // 0: Lead-in from left edge of site to S
+          .to(
+            sigPaths[0],
+            { strokeDashoffset: 0, duration: 1.05, ease: 'sine.inOut' },
+            '>-0.25',
+          )
+          // 1: Capital S spine & belly loop
+          .to(
+            sigPaths[1],
+            { strokeDashoffset: 0, duration: 1.4, ease: 'power1.inOut' },
+            '>-0.02',
+          )
+          // 2: Lower S bowl curl overlapping smoothly
+          .to(
+            sigPaths[2],
+            { strokeDashoffset: 0, duration: 0.9, ease: 'power1.out' },
+            '<+0.2',
+          )
+          // 3: Cursive "marth"
+          .to(
+            sigPaths[3],
+            { strokeDashoffset: 0, duration: 2.15, ease: 'sine.inOut' },
+            '>-0.18',
+          )
+          // 5: Exit tail sweeping uninterrupted out to the right edge of the website
+          .to(
+            sigPaths[5],
+            { strokeDashoffset: 0, duration: 1.25, ease: 'power1.out' },
+            '>-0.02',
+          )
+          // 4: "t" crossbar crossing smoothly as the exit line sweeps right
+          .to(
+            sigPaths[4],
+            { strokeDashoffset: 0, duration: 0.45, ease: 'power2.out' },
+            '<+0.12',
+          );
       }
 
-      const startHero = () => introTl.play();
+      const startHero = () => {
+        if (introStarted) return;
+        onResize();
+        introStarted = true;
+        introTl.play();
+      };
       if ((window as Window & { __samarthPreloaderDone?: boolean }).__samarthPreloaderDone) {
         startHero();
       } else {
@@ -245,5 +459,9 @@ const displayChars = 'SAMARTH'.split('');
   document.addEventListener('astro:before-swap', () => {
     ctx?.revert();
     ctx = undefined;
+    resizeCleanup?.();
+    resizeCleanup = undefined;
+    waterController?.destroy();
+    waterController = undefined;
   });
 </script>
