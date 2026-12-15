@@ -11,6 +11,8 @@ export interface HeroWaterConfig {
   imageB: string;
   /** CSS object-position focal point for Image A [x 0..1, y 0..1] */
   imageAFocal: readonly [number, number];
+  /** Zoom factor (>= 1.0) on Image A */
+  imageAZoom: number;
   /** CSS object-position focal point for Image B [x 0..1, y 0..1] */
   imageBFocal: readonly [number, number];
   /** Zoom factor (>= 1.0) on Image B to shift framing upward cleanly */
@@ -23,7 +25,7 @@ export interface HeroWaterConfig {
   velocityStrength: number;
   /** Refraction displacement strength near ripples & wake edges */
   distortionStrength: number;
-  /** Water settling / healing duration back to Image A (seconds) */
+  /** Water settling / healing duration back to top image (seconds) */
   decayTimeSeconds: number;
   /** Expanding wave ring propagation impulse multiplier */
   rippleSize: number;
@@ -33,19 +35,33 @@ export interface HeroWaterConfig {
   idleRippleEnabled: boolean;
   /** Delay before faint idle ripple begins (ms) */
   idleDelayMs: number;
-  /** Optional callback drawing revealed-state overlay (white SAMARTH + black signature) */
+  /** Duration of the watery interchange wave when the hero swap button is clicked (ms) */
+  swapWaveDurationMs: number;
+  /** Callback drawing revealed-state overlay (sceneA = red SAMARTH + white sign, sceneB = white SAMARTH + black sign) */
   drawRevealOverlay?: (
     ctx: CanvasRenderingContext2D,
     cssWidth: number,
     cssHeight: number,
     dpr: number,
+    variant: 'sceneA' | 'sceneB',
   ) => void;
+  /** Fires atomically right when a watery swap finishes and scenes exchange front <-> back */
+  onSwapComplete?: (isSwapped: boolean) => void;
+  /** Fires per animation frame during a swap wave with exact CSS pixel circle metrics */
+  onSwapFrame?: (info: {
+    active: boolean;
+    radiusPx: number;
+    originX: number;
+    originY: number;
+    targetSwapped: boolean;
+  }) => void;
 }
 
 export const HERO_WATER_CONFIG: HeroWaterConfig = {
   imageA: '/images/hero-portrait.jpg',
   imageB: '/images/hero-reveal.jpg',
   imageAFocal: [0.5, 0.22],
+  imageAZoom: 1.0,
   imageBFocal: [0.5, 0.96],
   imageBZoom: 1.22,
   simResolution: 224,
@@ -57,6 +73,7 @@ export const HERO_WATER_CONFIG: HeroWaterConfig = {
   shimmerStrength: 0.0,
   idleRippleEnabled: false,
   idleDelayMs: 3200,
+  swapWaveDurationMs: 950,
 };
 
 interface FBO {
@@ -291,14 +308,24 @@ void main() {
 const COMPOSITE_SRC = `#version 300 es
 precision highp float;
 in vec2 vUv;
-uniform sampler2D uImageB;
-uniform sampler2D uOverlayB;
-uniform float uHasOverlay;
+uniform sampler2D uFrontImg;
+uniform sampler2D uFrontOverlay;
+uniform float uHasFrontOverlay;
+uniform float uAspectFront;
+uniform vec2 uFocalFront;
+uniform float uZoomFront;
+
+uniform sampler2D uBackImg;
+uniform sampler2D uBackOverlay;
+uniform float uHasBackOverlay;
+uniform float uAspectBack;
+uniform vec2 uFocalBack;
+uniform float uZoomBack;
+
 uniform sampler2D uState;
 uniform float uCanvasAspect;
-uniform float uAspectB;
-uniform vec2 uFocalB;
-uniform float uZoomB;
+uniform float uWaveProgress;
+uniform vec2 uWaveOrigin;
 out vec4 fragColor;
 
 vec2 coverUv(vec2 uv, float imgAspect, float boxAspect, vec2 focal, float zoom) {
@@ -312,25 +339,72 @@ vec2 coverUv(vec2 uv, float imgAspect, float boxAspect, vec2 focal, float zoom) 
   return vec2(u, 1.0 - v);
 }
 
+vec3 sampleScene(
+  vec2 uv,
+  sampler2D imgTex,
+  sampler2D ovTex,
+  float hasOv,
+  float imgAspect,
+  vec2 focal,
+  float zoom
+) {
+  vec2 clampedUv = clamp(uv, 0.001, 0.999);
+  vec2 imgUv = clamp(coverUv(clampedUv, imgAspect, uCanvasAspect, focal, zoom), 0.001, 0.999);
+  vec3 col = texture(imgTex, imgUv).rgb;
+  if (hasOv > 0.5) {
+    vec4 ov = texture(ovTex, clampedUv);
+    col = col * (1.0 - ov.a) + ov.rgb;
+  }
+  return col;
+}
+
 void main() {
+  // Mode 1: Expanding watery interchange wave on background images only (text & signature stay steady above)
+  if (uWaveProgress > 0.0001) {
+    vec2 p = (vUv - uWaveOrigin) * vec2(uCanvasAspect, 1.0);
+    float dist = length(p);
+    float ang = dist > 0.0001 ? atan(p.y, p.x) : 0.0;
+    float maxDist = length(vec2(max(uWaveOrigin.x, 1.0 - uWaveOrigin.x) * uCanvasAspect, max(uWaveOrigin.y, 1.0 - uWaveOrigin.y))) + 0.16;
+
+    float t = clamp(uWaveProgress, 0.0, 1.0);
+    float eased = t < 0.5 ? 2.0 * t * t : 1.0 - pow(-2.0 * t + 2.0, 2.0) * 0.5;
+    float radius = eased * maxDist;
+
+    float waveEdge = dist
+      + sin(ang * 6.0 + t * 8.0) * 0.022
+      + cos(ang * 10.0 - t * 5.0) * 0.011;
+
+    float waveMask = smoothstep(radius, radius - 0.11, waveEdge);
+    float ringBand = smoothstep(0.16, 0.0, abs(waveEdge - (radius - 0.05))) * (1.0 - smoothstep(0.88, 1.0, t));
+
+    vec2 radialDir = dist > 0.0001 ? normalize(p) / vec2(uCanvasAspect, 1.0) : vec2(0.0);
+    float rippleOsc = sin((waveEdge - radius) * 52.0);
+    vec2 frontUv = clamp(vUv - radialDir * rippleOsc * ringBand * 0.022, 0.001, 0.999);
+    vec2 backUv = clamp(vUv + radialDir * rippleOsc * ringBand * 0.018, 0.001, 0.999);
+
+    vec2 frontImgUv = clamp(coverUv(frontUv, uAspectFront, uCanvasAspect, uFocalFront, uZoomFront), 0.001, 0.999);
+    vec2 backImgUv = clamp(coverUv(backUv, uAspectBack, uCanvasAspect, uFocalBack, uZoomBack), 0.001, 0.999);
+
+    vec3 frontCol = texture(uFrontImg, frontImgUv).rgb;
+    vec3 backCol = texture(uBackImg, backImgUv).rgb;
+
+    vec3 col = mix(frontCol, backCol, waveMask);
+    col += vec3(0.84, 0.92, 1.0) * ringBand * (0.12 + 0.09 * max(0.0, rippleOsc));
+
+    fragColor = vec4(col, 1.0);
+    return;
+  }
+
+  // Mode 2: Normal calm water / cursor reveal wake
   float revealRaw = texture(uState, vUv).r;
-  // Crisp solid reveal mask: transparent outside wake (0), solid 100% Image B inside wake (1)
   float revealMask = smoothstep(0.46, 0.62, revealRaw);
   if (revealMask <= 0.001) {
     fragColor = vec4(0.0);
     return;
   }
 
-  vec2 uvB = clamp(coverUv(vUv, uAspectB, uCanvasAspect, uFocalB, uZoomB), 0.001, 0.999);
-  vec3 colB = texture(uImageB, uvB).rgb;
-
-  if (uHasOverlay > 0.5) {
-    vec4 ovB = texture(uOverlayB, vUv);
-    colB = colB * (1.0 - ovB.a) + ovB.rgb;
-  }
-
-  // Premultiplied alpha output so edges composite cleanly over Image A and red SAMARTH text
-  fragColor = vec4(colB * revealMask, revealMask);
+  vec3 backCol = sampleScene(vUv, uBackImg, uBackOverlay, uHasBackOverlay, uAspectBack, uFocalBack, uZoomBack);
+  fragColor = vec4(backCol * revealMask, revealMask);
 }
 `;
 
@@ -458,6 +532,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 export interface HeroWaterController {
   destroy: () => void;
   syncOverlay: (onlyIfActive?: boolean) => void;
+  triggerSwap: (originClientX?: number, originClientY?: number) => void;
 }
 
 /**
@@ -478,11 +553,18 @@ export function initHeroWaterReveal(
     canvas.style.display = 'none';
   };
 
+  let isSwapped = false;
+  const fallbackSwap = () => {
+    isSwapped = !isSwapped;
+    cfg.onSwapComplete?.(isSwapped);
+  };
+
   if (reducedMotion.matches) {
     enableCssFallback();
     return {
       destroy: () => heroSection.classList.remove('is-water-fallback'),
       syncOverlay: () => {},
+      triggerSwap: fallbackSwap,
     };
   }
 
@@ -510,6 +592,7 @@ export function initHeroWaterReveal(
     return {
       destroy: () => heroSection.classList.remove('is-water-fallback'),
       syncOverlay: () => {},
+      triggerSwap: fallbackSwap,
     };
   }
 
@@ -519,9 +602,16 @@ export function initHeroWaterReveal(
   let isHeroVisible = true;
   let texturesReady = false;
   let activeEnergy = 0;
+  let aspectA = 16 / 9;
   let aspectB = 16 / 9;
   let lastTime = performance.now();
   let startTime = lastTime;
+
+  let swapActive = false;
+  let swapStartMs = 0;
+  let swapProgress = 0;
+  let waveOriginU = 0.96;
+  let waveOriginV = 0.5;
 
   const programs: GLProgram[] = [];
   const textures: WebGLTexture[] = [];
@@ -529,9 +619,12 @@ export function initHeroWaterReveal(
   let quadVao: WebGLVertexArrayObject | null = null;
   let quadVbo: WebGLBuffer | null = null;
 
+  let texA: WebGLTexture | null = null;
   let texB: WebGLTexture | null = null;
+  let texOverlayA: WebGLTexture | null = null;
   let texOverlayB: WebGLTexture | null = null;
-  let hasOverlayTex = false;
+  let hasOverlayA = false;
+  let hasOverlayB = false;
   let overlayCanvas: HTMLCanvasElement | null = null;
   let overlayCtx: CanvasRenderingContext2D | null = null;
   let cssWidth = 1280;
@@ -598,14 +691,22 @@ export function initHeroWaterReveal(
       'uRevealDecay',
     ]);
     pComposite = createProgram(gl, COMPOSITE_SRC, [
-      'uImageB',
-      'uOverlayB',
-      'uHasOverlay',
+      'uFrontImg',
+      'uFrontOverlay',
+      'uHasFrontOverlay',
+      'uAspectFront',
+      'uFocalFront',
+      'uZoomFront',
+      'uBackImg',
+      'uBackOverlay',
+      'uHasBackOverlay',
+      'uAspectBack',
+      'uFocalBack',
+      'uZoomBack',
       'uState',
       'uCanvasAspect',
-      'uAspectB',
-      'uFocalB',
-      'uZoomB',
+      'uWaveProgress',
+      'uWaveOrigin',
     ]);
     programs.push(
       pSplatVel,
@@ -625,6 +726,7 @@ export function initHeroWaterReveal(
     return {
       destroy: () => heroSection.classList.remove('is-water-fallback'),
       syncOverlay: () => {},
+      triggerSwap: fallbackSwap,
     };
   }
 
@@ -694,12 +796,45 @@ export function initHeroWaterReveal(
     return {
       destroy: () => heroSection.classList.remove('is-water-fallback'),
       syncOverlay: () => {},
+      triggerSwap: fallbackSwap,
     };
   }
 
+  const uploadOverlayVariant = (
+    variant: 'sceneA' | 'sceneB',
+    targetTex: WebGLTexture | null,
+  ): WebGLTexture | null => {
+    if (!gl || !cfg.drawRevealOverlay || !overlayCanvas || !overlayCtx) return targetTex;
+
+    overlayCtx.setTransform(1, 0, 0, 1, 0, 0);
+    overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+    cfg.drawRevealOverlay(overlayCtx, cssWidth, cssHeight, currentDpr, variant);
+
+    let tex = targetTex;
+    if (!tex) {
+      tex = gl.createTexture();
+      if (!tex) return null;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      textures.push(tex);
+    } else {
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+    }
+
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, overlayCanvas);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    return tex;
+  };
+
   const syncOverlay = (onlyIfActive = false) => {
     if (destroyed || !gl || !cfg.drawRevealOverlay) return;
-    if (onlyIfActive && activeEnergy <= 0.0015 && !rafId) return;
+    if (onlyIfActive && activeEnergy <= 0.0015 && !swapActive && !rafId) return;
 
     if (!overlayCanvas) {
       overlayCanvas = document.createElement('canvas');
@@ -712,33 +847,34 @@ export function initHeroWaterReveal(
       overlayCanvas.height = canvas.height;
     }
 
-    overlayCtx.setTransform(1, 0, 0, 1, 0, 0);
-    overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
-    cfg.drawRevealOverlay(overlayCtx, cssWidth, cssHeight, currentDpr);
+    texOverlayA = uploadOverlayVariant('sceneA', texOverlayA);
+    texOverlayB = uploadOverlayVariant('sceneB', texOverlayB);
+    hasOverlayA = Boolean(texOverlayA);
+    hasOverlayB = Boolean(texOverlayB);
 
-    if (!texOverlayB) {
-      texOverlayB = gl.createTexture();
-      if (!texOverlayB) return;
-      gl.bindTexture(gl.TEXTURE_2D, texOverlayB);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      textures.push(texOverlayB);
-    } else {
-      gl.bindTexture(gl.TEXTURE_2D, texOverlayB);
-    }
-
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, overlayCanvas);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
-    gl.bindTexture(gl.TEXTURE_2D, null);
-    hasOverlayTex = true;
-
-    if (texturesReady && activeEnergy > 0.0015 && !rafId) {
+    if (texturesReady && (activeEnergy > 0.0015 || swapActive) && !rafId) {
       renderComposite((performance.now() - startTime) / 1000);
     }
+  };
+
+  const clearSimBuffers = () => {
+    if (!gl) return;
+    const targets: (FBO | null | undefined)[] = [
+      velocity?.read,
+      velocity?.write,
+      state?.read,
+      state?.write,
+      pressure?.read,
+      pressure?.write,
+    ];
+    for (const target of targets) {
+      if (!target) continue;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
+      gl.viewport(0, 0, target.width, target.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   };
 
   const createImageTexture = (img: HTMLImageElement): WebGLTexture | null => {
@@ -818,30 +954,64 @@ export function initHeroWaterReveal(
   };
 
   const renderComposite = (_elapsedSec: number) => {
-    if (!gl || !texturesReady || !texB || !state) return;
+    if (!gl || !texturesReady || !texA || !texB || !state) return;
     gl.useProgram(pComposite.program);
 
+    const frontTex = isSwapped ? texB : texA;
+    const frontOverlay = isSwapped ? texOverlayB : texOverlayA;
+    const frontHasOv = isSwapped ? hasOverlayB : hasOverlayA;
+    const frontAspect = isSwapped ? aspectB : aspectA;
+    const frontFocal = isSwapped ? cfg.imageBFocal : cfg.imageAFocal;
+    const frontZoom = isSwapped ? cfg.imageBZoom : cfg.imageAZoom;
+
+    const backTex = isSwapped ? texA : texB;
+    const backOverlay = isSwapped ? texOverlayA : texOverlayB;
+    const backHasOv = isSwapped ? hasOverlayA : hasOverlayB;
+    const backAspect = isSwapped ? aspectA : aspectB;
+    const backFocal = isSwapped ? cfg.imageAFocal : cfg.imageBFocal;
+    const backZoom = isSwapped ? cfg.imageAZoom : cfg.imageBZoom;
+
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, texB);
-    gl.uniform1i(pComposite.uniforms.uImageB, 0);
+    gl.bindTexture(gl.TEXTURE_2D, frontTex);
+    gl.uniform1i(pComposite.uniforms.uFrontImg, 0);
 
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, state.read.texture);
-    gl.uniform1i(pComposite.uniforms.uState, 1);
-
-    if (hasOverlayTex && texOverlayB) {
-      gl.activeTexture(gl.TEXTURE2);
-      gl.bindTexture(gl.TEXTURE_2D, texOverlayB);
-      gl.uniform1i(pComposite.uniforms.uOverlayB, 2);
-      gl.uniform1f(pComposite.uniforms.uHasOverlay, 1.0);
+    if (frontHasOv && frontOverlay) {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, frontOverlay);
+      gl.uniform1i(pComposite.uniforms.uFrontOverlay, 1);
+      gl.uniform1f(pComposite.uniforms.uHasFrontOverlay, 1.0);
     } else {
-      gl.uniform1f(pComposite.uniforms.uHasOverlay, 0.0);
+      gl.uniform1f(pComposite.uniforms.uHasFrontOverlay, 0.0);
     }
 
+    gl.uniform1f(pComposite.uniforms.uAspectFront, frontAspect);
+    gl.uniform2f(pComposite.uniforms.uFocalFront, frontFocal[0], frontFocal[1]);
+    gl.uniform1f(pComposite.uniforms.uZoomFront, frontZoom);
+
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, backTex);
+    gl.uniform1i(pComposite.uniforms.uBackImg, 2);
+
+    if (backHasOv && backOverlay) {
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, backOverlay);
+      gl.uniform1i(pComposite.uniforms.uBackOverlay, 3);
+      gl.uniform1f(pComposite.uniforms.uHasBackOverlay, 1.0);
+    } else {
+      gl.uniform1f(pComposite.uniforms.uHasBackOverlay, 0.0);
+    }
+
+    gl.uniform1f(pComposite.uniforms.uAspectBack, backAspect);
+    gl.uniform2f(pComposite.uniforms.uFocalBack, backFocal[0], backFocal[1]);
+    gl.uniform1f(pComposite.uniforms.uZoomBack, backZoom);
+
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D, state.read.texture);
+    gl.uniform1i(pComposite.uniforms.uState, 4);
+
     gl.uniform1f(pComposite.uniforms.uCanvasAspect, canvasAspect);
-    gl.uniform1f(pComposite.uniforms.uAspectB, aspectB);
-    gl.uniform2f(pComposite.uniforms.uFocalB, cfg.imageBFocal[0], cfg.imageBFocal[1]);
-    gl.uniform1f(pComposite.uniforms.uZoomB, cfg.imageBZoom);
+    gl.uniform1f(pComposite.uniforms.uWaveProgress, swapProgress);
+    gl.uniform2f(pComposite.uniforms.uWaveOrigin, waveOriginU, waveOriginV);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -988,6 +1158,52 @@ export function initHeroWaterReveal(
       applySplat(pointerX, pointerY, ix, iy, 0.36);
     }
 
+    if (swapActive) {
+      swapProgress = Math.min(1.0, (now - swapStartMs) / Math.max(250, cfg.swapWaveDurationMs));
+      if (swapProgress >= 1.0) {
+        // Atomic handoff at end of wave: flip front <-> back scenes cleanly
+        swapActive = false;
+        swapProgress = 0;
+        isSwapped = !isSwapped;
+        clearSimBuffers();
+        activeEnergy = 0;
+        hasPointerHistory = false;
+        pointerMoved = false;
+        canvas.style.zIndex = '';
+        cfg.onSwapComplete?.(isSwapped);
+        cfg.onSwapFrame?.({
+          active: false,
+          radiusPx: 0,
+          originX: 0,
+          originY: 0,
+          targetSwapped: isSwapped,
+        });
+        renderComposite((now - startTime) / 1000);
+        return;
+      }
+
+      const eased =
+        swapProgress < 0.5
+          ? 2 * swapProgress * swapProgress
+          : 1 - Math.pow(-2 * swapProgress + 2, 2) / 2;
+      const maxDist =
+        Math.hypot(
+          Math.max(waveOriginU, 1 - waveOriginU) * canvasAspect,
+          Math.max(waveOriginV, 1 - waveOriginV),
+        ) + 0.16;
+      const radiusPx = Math.max(0, (eased * maxDist - 0.055) * cssHeight);
+      cfg.onSwapFrame?.({
+        active: true,
+        radiusPx,
+        originX: waveOriginU * cssWidth,
+        originY: (1 - waveOriginV) * cssHeight,
+        targetSwapped: !isSwapped,
+      });
+      renderComposite((now - startTime) / 1000);
+      rafId = requestAnimationFrame(tick);
+      return;
+    }
+
     stepFluid(dt);
     renderComposite((now - startTime) / 1000);
 
@@ -1040,17 +1256,25 @@ export function initHeroWaterReveal(
     startLoop();
   };
 
-  const onPointerMove = (e: PointerEvent) => feedClientPosition(e.clientX, e.clientY, false);
-  const onPointerDown = (e: PointerEvent) => feedClientPosition(e.clientX, e.clientY, true);
+  const onPointerMove = (e: PointerEvent) => {
+    if (e.target instanceof Element && e.target.closest('[data-hero-swap]')) return;
+    feedClientPosition(e.clientX, e.clientY, false);
+  };
+  const onPointerDown = (e: PointerEvent) => {
+    if (e.target instanceof Element && e.target.closest('[data-hero-swap]')) return;
+    feedClientPosition(e.clientX, e.clientY, true);
+  };
   const onPointerLeave = () => {
     hasPointerHistory = false;
     pointerMoved = false;
   };
   const onTouchMove = (e: TouchEvent) => {
+    if (e.target instanceof Element && e.target.closest('[data-hero-swap]')) return;
     const touch = e.touches[0];
     if (touch) feedClientPosition(touch.clientX, touch.clientY, false);
   };
   const onTouchStart = (e: TouchEvent) => {
+    if (e.target instanceof Element && e.target.closest('[data-hero-swap]')) return;
     const touch = e.touches[0];
     if (touch) {
       hasPointerHistory = false;
@@ -1118,13 +1342,47 @@ export function initHeroWaterReveal(
   );
   io.observe(heroSection);
 
-  // Load Image B texture cleanly and clear canvas (transparent over Image A + SAMARTH)
-  loadImage(cfg.imageB)
-    .then((imgB) => {
+  const triggerSwap = (originClientX?: number, originClientY?: number) => {
+    if (destroyed) return;
+    if (!texturesReady) {
+      fallbackSwap();
+      return;
+    }
+    if (swapActive) return;
+
+    const rect = heroSection.getBoundingClientRect();
+    if (typeof originClientX === 'number' && typeof originClientY === 'number' && rect.width && rect.height) {
+      waveOriginU = Math.min(1, Math.max(0, (originClientX - rect.left) / rect.width));
+      waveOriginV = Math.min(1, Math.max(0, 1 - (originClientY - rect.top) / rect.height));
+    } else {
+      waveOriginU = 0.96;
+      waveOriginV = 0.5;
+    }
+
+    syncOverlay(false);
+    canvas.style.zIndex = '2';
+    swapActive = true;
+    swapStartMs = performance.now();
+    swapProgress = 0.002;
+    cfg.onSwapFrame?.({
+      active: true,
+      radiusPx: 0,
+      originX: waveOriginU * cssWidth,
+      originY: (1 - waveOriginV) * cssHeight,
+      targetSwapped: !isSwapped,
+    });
+    startLoop();
+  };
+
+  // Load Image A and Image B concurrently and cache calm state
+  Promise.all([loadImage(cfg.imageA), loadImage(cfg.imageB)])
+    .then(([imgA, imgB]) => {
       if (destroyed || !gl) return;
+      aspectA = (imgA.naturalWidth || 16) / (imgA.naturalHeight || 9);
       aspectB = (imgB.naturalWidth || 16) / (imgB.naturalHeight || 9);
+      texA = createImageTexture(imgA);
       texB = createImageTexture(imgB);
-      if (!texB) {
+      if (!texA || !texB) {
         enableCssFallback();
         return;
       }
@@ -1141,6 +1399,7 @@ export function initHeroWaterReveal(
 
   return {
     syncOverlay,
+    triggerSwap,
     destroy() {
       destroyed = true;
       stopLoop();

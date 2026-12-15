@@ -1,3 +1,5 @@
+import { portfolioProjects } from './projects';
+
 export interface StatChip {
   value: string;
   label: string;
@@ -159,91 +161,19 @@ export const siteContent = {
     eyebrow: 'Selected Work',
     headline: 'Projects built for clarity, speed, and real-world use.',
     dragCursorLabel: 'Drag',
-    projects: [
-      {
-        slug: 'patient-tap',
-        title: 'Patient-Tap',
-        description:
-          'An offline-first NFC emergency medical ID card and wristband that gives first responders instant access to critical health details when every second counts.',
-        overview: [
-          'Patient-Tap is designed around a straightforward reality: during a medical emergency, critical information like blood group, allergies, medications, and emergency contacts must be immediately accessible without relying on mobile data or unlocked phones.',
-          'The product pairs a scannable NFC card and wearable wristband with a calm, high-contrast emergency profile interface engineered for rapid legibility under stress.',
-          '[PLACEHOLDER: Add your specific design role, usability testing notes, and final outcome metrics here.]',
-        ],
-        tags: ['NFC', 'Offline-First', 'Emergency UX', 'Product Design'],
-        stats: [
-          { value: 'Offline', label: 'Works without network access' },
-          { value: '< 1s', label: '[PLACEHOLDER: Instant tap target]' },
-          { value: 'ID + Band', label: 'Dual physical form factors' },
-        ],
-        actionLabel: 'Case study',
-        actionHref: '/projects/patient-tap',
-        mediaType: 'image',
-        media: {
-          src: '',
-          placeholderPath: '/images/work-patient-tap.webp',
-          placeholderLabel: 'PATIENT-TAP · MOCKUP / PHOTO',
-          alt: 'Patient-Tap NFC emergency medical ID card and wristband showcase',
-          aspectRatio: '16/10',
-          tone: 'terracotta',
-        },
-      },
-      {
-        slug: 'margadarshak',
-        title: 'MargaDarshak',
-        description:
-          'A verified peer-mentorship web platform paired with an AI chatbot guiding students through engineering admissions across India.',
-        overview: [
-          'Navigating engineering entrance counseling, branch choices, and college cutoffs in India can be overwhelming. MargaDarshak brings verified senior peer mentors and an AI admissions assistant together in one focused web experience.',
-          'Designed and structured to make complex admission timelines approachable, with verified mentor profiles, guided Q&A flows, and instant conversational assistance.',
-          '[PLACEHOLDER: Add your tech stack, mentor count, or key UX breakthroughs here.]',
-        ],
-        tags: ['Web Platform', 'AI Chatbot', 'UI/UX', 'EdTech'],
-        stats: [
-          { value: 'Verified', label: 'Peer-mentorship network' },
-          { value: 'AI Chat', label: '24/7 admissions guidance' },
-          { value: '[TBD]', label: '[PLACEHOLDER: Key user metric]' },
-        ],
-        actionLabel: 'Case study',
-        actionHref: '/projects/margadarshak',
-        mediaType: 'image',
-        media: {
-          src: '',
-          placeholderPath: '/images/work-margadarshak.webp',
-          placeholderLabel: 'MARGADARSHAK · INTERFACE PREVIEW',
-          alt: 'MargaDarshak verified peer-mentorship and AI chatbot web platform',
-          aspectRatio: '16/10',
-          tone: 'sage',
-        },
-      },
-      {
-        slug: 'bear-bull',
-        title: 'Bear_Bull',
-        description:
-          '[PLACEHOLDER: 2-line description for Bear_Bull — research & GitHub project exploring market sentiment / financial workflows and clean data presentation.]',
-        overview: [
-          '[PLACEHOLDER: Replace with the real problem statement, research angle, and technical approach behind Bear_Bull.]',
-          '[PLACEHOLDER: Summarize what you learned, key repository highlights, and UI/engineering decisions.]',
-        ],
-        tags: ['Research', 'GitHub', '[PLACEHOLDER: Stack]', 'Data UI'],
-        stats: [
-          { value: 'Open Source', label: 'GitHub research project' },
-          { value: '[TBD]', label: '[PLACEHOLDER: Stars / commits / dataset]' },
-          { value: '[TBD]', label: '[PLACEHOLDER: Core capability]' },
-        ],
-        actionLabel: 'Case study',
-        actionHref: '/projects/bear-bull',
-        mediaType: 'image',
-        media: {
-          src: '',
-          placeholderPath: '/images/work-bear-bull.webp',
-          placeholderLabel: 'BEAR_BULL · REPOSITORY / PREVIEW',
-          alt: 'Bear_Bull research and GitHub project visual slot',
-          aspectRatio: '16/10',
-          tone: 'slate',
-        },
-      },
-    ] satisfies ProjectItem[],
+    projects: portfolioProjects.map((project) => ({
+      slug: project.slug,
+      title: project.title,
+      description: project.description,
+      overview: project.overview,
+      tags: project.tags,
+      stats: project.stats,
+      actionLabel: 'Case study',
+      actionHref: project.links.caseStudyHref,
+      external: project.external,
+      mediaType: project.mediaType,
+      media: project.media,
+    })) satisfies ProjectItem[],
   },
 
   achievements: {

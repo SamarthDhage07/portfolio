@@ -1,75 +1,312 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import MediaSlot from '../../components/MediaSlot.astro';
-import SwapCta from '../../components/SwapCta.astro';
 import { siteContent } from '../../data/content';
+import { newspaperMeta, portfolioProjects } from '../../data/projects';
 
 export function getStaticPaths() {
-  return siteContent.work.projects.map((project) => ({
+  return portfolioProjects.map((project, index) => ({
     params: { slug: project.slug },
-    props: { project },
+    props: {
+      project,
+      prevProject: portfolioProjects[(index - 1 + portfolioProjects.length) % portfolioProjects.length],
+      nextProject: portfolioProjects[(index + 1) % portfolioProjects.length],
+    },
   }));
 }
 
-const { project } = Astro.props;
+const { project, prevProject, nextProject } = Astro.props;
+const accentText =
+  project.plateColor === 'cyan'
+    ? 'text-[#62bddb]'
+    : project.plateColor === 'magenta'
+      ? 'text-[#e791ad]'
+      : 'text-[#e4d265]';
+const accentBorder =
+  project.plateColor === 'cyan'
+    ? 'border-l-[4px] border-l-[#62bddb]'
+    : project.plateColor === 'magenta'
+      ? 'border-l-[4px] border-l-[#e791ad]'
+      : 'border-l-[4px] border-l-[#e4d265]';
 ---
 
 <BaseLayout
-  title={`${project.title} — ${siteContent.meta.ownerName}`}
+  title={`${project.title} — ${newspaperMeta.masthead} (${siteContent.meta.ownerName})`}
   description={project.description}
 >
-  <article class="px-site-margin pt-28 pb-section-high sm:pt-36">
-    <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
-      <SwapCta href="/#work" label="Back to work" variant="white" size="md" icon={false} />
-      <ul class="flex flex-wrap gap-2">
-        {
-          project.tags.map((tag) => (
-            <li class="rounded-sm border border-neutral-900/15 bg-neutral-200/80 px-2.5 py-1 font-author text-xs font-semibold tracking-[0.04em] uppercase text-neutral-700">
-              {tag}
-            </li>
-          ))
-        }
-      </ul>
-    </div>
+  <article
+    data-project-page
+    class="relative min-h-screen px-site-margin pt-28 pb-section-high text-[#e0dcd3] selection:bg-[#62bddb] selection:text-[#252628] sm:pt-36"
+  >
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-[5] bg-[#252628]"></div>
 
-    <header class="grid grid-cols-12 gap-gutter pb-10">
-      <div class="col-span-12 lg:col-span-8">
-        <h1 class="type-clash-semibold-2xl text-neutral-900">{project.title}</h1>
-        <p class="type-author-medium-24 mt-5 max-w-[48ch]">{project.description}</p>
-      </div>
-    </header>
+    <div class="relative z-10 mx-auto max-w-[82rem]">
+      <header class="relative z-20 rounded-t-[1.1rem] bg-[#e0dcd3] p-6 text-[#252628] sm:p-8">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#252628]/20 pb-3">
+          <a
+            href="/#work"
+            class="inline-flex items-center gap-2 border border-[#252628]/75 bg-[#e0dcd3] px-3 py-1 text-xs font-bold uppercase tracking-[0.1em] text-[#252628] transition-colors hover:bg-[#252628] hover:text-[#e0dcd3]"
+          >
+            <span aria-hidden="true">&#8592;</span>
+            <span>Back to {newspaperMeta.masthead}</span>
+          </a>
 
-    <div class="mb-12">
-      <MediaSlot slot={project.media} loading="eager" showPathHint={true} />
-    </div>
-
-    <div class="grid grid-cols-12 gap-gutter">
-      <div class="col-span-12 lg:col-span-7 flex flex-col gap-5">
-        <h2 class="type-clash-semibold-32 text-neutral-900">Project Overview</h2>
-        {
-          project.overview.map((paragraph) => (
-            <p class="type-author-medium-18 max-w-[60ch]">{paragraph}</p>
-          ))
-        }
-      </div>
-
-      <aside class="col-span-12 lg:col-span-4 lg:col-start-9">
-        <div class="rounded-lg bg-neutral-900/5 p-6">
-          <h3 class="type-author-semibold-14 mb-4 text-neutral-700">Key Highlights</h3>
-          <ul class="flex flex-col gap-3">
-            {
-              project.stats.map((stat) => (
-                <li class="flex items-center gap-3 rounded-lg bg-neutral-100 p-2 pr-4">
-                  <span class="type-clash-semibold-14 rounded-lg bg-neutral-700 px-2.5 py-1.5 text-neutral-100">
-                    {stat.value}
-                  </span>
-                  <span class="type-author-semibold-16 text-neutral-900">{stat.label}</span>
-                </li>
-              ))
-            }
-          </ul>
+          <p class="text-xs font-bold uppercase tracking-[0.14em] text-[#252628]">
+            {project.plateTitle} · {project.dateline}
+          </p>
         </div>
-      </aside>
+
+        <div class="mt-6 grid grid-cols-1 items-center gap-6 md:grid-cols-[38%_1fr]">
+          <span class="np-page-bill select-none text-[#252628]">{project.displayWord}</span>
+          <div>
+            <h1 class="np-page-headline text-[#252628]">{project.title}</h1>
+            <p class="np-page-body mt-2 max-w-[60ch] text-xl italic leading-snug text-[#252628]/80">
+              {project.deck}
+            </p>
+            <p class="mt-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#252628]/70">
+              {project.byline} · {project.tags.join(' / ')}
+            </p>
+          </div>
+        </div>
+      </header>
+
+      <div class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <div class="relative z-20 flex flex-col gap-8 lg:col-span-8">
+          <figure class="relative z-20 border border-[#5c5b58] bg-[#252628] p-2.5">
+            <div class="relative aspect-[16/10] w-full overflow-hidden border border-[#5c5b58]/70 bg-[#252628]">
+              {project.mediaType === 'video' && project.media.src ? (
+                <video
+                  src={project.media.src}
+                  autoplay
+                  loop
+                  muted
+                  playsinline
+                  controls
+                  preload="metadata"
+                  aria-label={project.media.alt}
+                  class="block h-full w-full object-cover"
+                ></video>
+              ) : (
+                <canvas
+                  data-np-halftone
+                  data-halftone-seed={project.halftoneSeed}
+                  data-halftone-plate={project.plateColor}
+                  data-halftone-variant="overview"
+                  data-halftone-src={project.media.src}
+                  aria-label={project.media.alt}
+                  class="block h-full w-full cursor-crosshair"
+                ></canvas>
+              )}
+            </div>
+            <figcaption class="mt-2 text-xs leading-snug text-[#a9a59d]">
+              {project.imageCaption}
+            </figcaption>
+          </figure>
+
+          <p class="np-page-body np-page-dropcap text-lg leading-relaxed text-[#e0dcd3]">
+            <strong class="mr-1.5 text-xs font-bold uppercase tracking-[0.08em]">
+              {project.dateline} —
+            </strong>
+            {project.lede}
+          </p>
+
+          <div class="relative z-20 border-t-4 border-b border-[#e0dcd3]/75 bg-[#252628] py-3">
+            <div class="grid grid-cols-1 divide-y divide-[#5c5b58] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              {project.keyFigures.map((fig) => (
+                <div class="px-3 py-2 sm:py-1">
+                  <p class="np-page-headline text-3xl text-[#e0dcd3]">{fig.value}</p>
+                  <p class="mt-1 text-xs font-bold uppercase tracking-[0.09em] text-[#e0dcd3]">{fig.label}</p>
+                  <p class="mt-0.5 text-xs text-[#a9a59d]">{fig.note}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div class="relative z-20 grid grid-cols-1 border-2 border-[#e0dcd3]/65 bg-[#252628] md:grid-cols-2">
+            <div class="border-b border-[#5c5b58] p-4 md:border-r md:border-b-0">
+              <h2 class="text-xs font-bold uppercase tracking-[0.14em] text-[#e791ad]">{project.problemSolution.problemHeading}</h2>
+              <p class="np-page-body mt-2 text-base leading-relaxed">{project.problemSolution.problemBody}</p>
+            </div>
+            <div class="p-4">
+              <h2 class="text-xs font-bold uppercase tracking-[0.14em] text-[#62bddb]">{project.problemSolution.solutionHeading}</h2>
+              <p class="np-page-body mt-2 text-base leading-relaxed">{project.problemSolution.solutionBody}</p>
+            </div>
+          </div>
+
+          <div class="space-y-6 border-t border-[#5c5b58] pt-6">
+            <section>
+              <h2 class="text-xs font-bold uppercase tracking-[0.14em]">I. Problem Statement</h2>
+              {project.research.problem.map((para) => (
+                <p class="np-page-body mt-2 text-base leading-relaxed">{para}</p>
+              ))}
+            </section>
+            <section>
+              <h2 class="text-xs font-bold uppercase tracking-[0.14em]">II. Method & Architecture</h2>
+              {project.research.method.map((para) => (
+                <p class="np-page-body mt-2 text-base leading-relaxed">{para}</p>
+              ))}
+            </section>
+            <blockquote class="np-page-headline border-l-[3px] border-[#e791ad] pl-4 text-xl italic">
+              “{project.pullQuote}”
+            </blockquote>
+            <section>
+              <h2 class="text-xs font-bold uppercase tracking-[0.14em]">III. Findings & Results</h2>
+              {project.research.findings.map((para) => (
+                <p class="np-page-body mt-2 text-base leading-relaxed text-[#a9a59d]">{para}</p>
+              ))}
+            </section>
+            <section>
+              <h2 class="text-xs font-bold uppercase tracking-[0.14em]">IV. Conclusion</h2>
+              {project.research.conclusion.map((para) => (
+                <p class="np-page-body mt-2 text-base leading-relaxed">{para}</p>
+              ))}
+            </section>
+            <section class="border-t border-[#5c5b58] pt-4">
+              <h2 class="text-xs font-bold uppercase tracking-[0.14em]">References</h2>
+              <ul class="mt-2 space-y-1.5">
+                {project.research.references.map((ref) => (
+                  <li class="text-xs text-[#a9a59d]">{ref}</li>
+                ))}
+              </ul>
+            </section>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {project.gallery.map((plate) => (
+              <figure class="relative z-20 border border-[#5c5b58] bg-[#252628] p-2">
+                <div class="relative aspect-[16/10] w-full overflow-hidden border border-[#5c5b58]/70 bg-[#252628]">
+                  <canvas
+                    data-np-halftone
+                    data-halftone-seed={project.halftoneSeed}
+                    data-halftone-plate={project.plateColor}
+                    data-halftone-variant={plate.halftoneVariant}
+                    data-halftone-src={plate.media.src}
+                    aria-label={plate.media.alt}
+                    class="block h-full w-full cursor-crosshair"
+                  ></canvas>
+                </div>
+                <figcaption class="mt-2 text-xs leading-snug text-[#a9a59d]">{plate.caption}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+
+        <aside class="relative z-20 flex flex-col gap-4 lg:col-span-4 lg:border-l lg:border-[#5c5b58] lg:pl-6">
+          <div class:list={['border-2 border-[#5c5b58] bg-[#252628] p-4', accentBorder]}>
+            <h2 class="border-b border-[#5c5b58] pb-1.5 text-xs font-bold uppercase tracking-[0.14em]">
+              {project.sideBoxes.classifiedTitle}
+            </h2>
+            <dl class="mt-2 divide-y divide-[#5c5b58]/55">
+              {project.sideBoxes.classified.map((row) => (
+                <div class="py-1.5">
+                  <dt class="text-xs font-bold uppercase">{row.item}</dt>
+                  <dd class="text-xs text-[#a9a59d]">{row.specification}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <div class="border border-[#5c5b58] bg-[#252628] p-4">
+            <h2 class="border-b border-[#e791ad] pb-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#e791ad]">
+              {project.sideBoxes.correctionsTitle}
+            </h2>
+            <ul class="mt-2 space-y-2">
+              {project.sideBoxes.corrections.map((line) => (
+                <li class="np-page-body text-sm text-[#a9a59d]">{line}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div class="border border-dashed border-[#5c5b58] bg-[#252628] p-4">
+            <h2 class="border-b border-[#e4d265] pb-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#e4d265]">
+              {project.sideBoxes.secondEditionTitle}
+            </h2>
+            <ul class="mt-2 list-disc space-y-1.5 pl-4">
+              {project.sideBoxes.secondEdition.map((item) => (
+                <li class="np-page-body text-sm">{item}</li>
+              ))}
+            </ul>
+          </div>
+        </aside>
+      </div>
+
+      <nav
+        aria-label="Newspaper page navigation"
+        class="relative z-20 mt-14 flex flex-wrap items-center justify-between gap-6 border-t-2 border-[#e0dcd3]/75 pt-6"
+      >
+        <a href={prevProject.links.caseStudyHref} class="group text-left">
+          <span class="block text-xs font-bold uppercase tracking-[0.12em] text-[#62bddb]">
+            &#8592; {prevProject.pageLabel}
+          </span>
+          <span class="np-page-headline text-2xl text-[#e0dcd3] group-hover:underline">
+            {prevProject.title}
+          </span>
+        </a>
+
+        <a href={nextProject.links.caseStudyHref} class="group text-right">
+          <span class="block text-xs font-bold uppercase tracking-[0.12em] text-[#62bddb]">
+            {nextProject.pageLabel} &#8594;
+          </span>
+          <span class="np-page-headline text-2xl text-[#e0dcd3] group-hover:underline">
+            {nextProject.title}
+          </span>
+        </a>
+      </nav>
     </div>
   </article>
 </BaseLayout>
+
+<style>
+  .np-page-bill {
+    font-family: 'Instrument Serif', 'Playfair Display', Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(4.5rem, 10vw, 8.2rem);
+    line-height: 0.82;
+    letter-spacing: -0.04em;
+  }
+
+  .np-page-headline {
+    font-family: 'Instrument Serif', 'Playfair Display', Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(2.4rem, 4.8vw, 4.1rem);
+    line-height: 0.92;
+    letter-spacing: -0.025em;
+  }
+
+  .np-page-body {
+    font-family: 'Newsreader', Georgia, serif;
+  }
+
+  .np-page-dropcap::first-letter {
+    float: left;
+    font-family: 'Bodoni Moda', Georgia, serif;
+    font-weight: 900;
+    font-size: 3em;
+    line-height: 0.82;
+    padding-right: 0.14em;
+    padding-top: 0.06em;
+  }
+</style>
+
+<script>
+  import { mountHalftoneCanvas, type HalftoneController } from '../../scripts/halftoneRenderer';
+
+  let pageHalftones: HalftoneController[] = [];
+
+  function initProjectHalftones() {
+    pageHalftones.forEach((c) => c.destroy());
+    pageHalftones = [];
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelectorAll<HTMLCanvasElement>('[data-project-page] [data-np-halftone]').forEach((el) => {
+      const ctrl = mountHalftoneCanvas(el, !reduced);
+      ctrl.setResolve(1);
+      pageHalftones.push(ctrl);
+    });
+  }
+
+  initProjectHalftones();
+  document.addEventListener('astro:after-swap', initProjectHalftones);
+  document.addEventListener('astro:before-swap', () => {
+    pageHalftones.forEach((c) => c.destroy());
+    pageHalftones = [];
+  });
+</script>
