@@ -31,7 +31,7 @@ const displayChars = 'SAMARTH'.split('');
         height={heroReveal.height}
         loading="eager"
         decoding="async"
-        class="hero-layer-b pointer-events-none absolute inset-0 z-0 block h-full w-full object-cover object-center"
+        class="hero-layer-b pointer-events-none absolute inset-0 z-0 block h-full w-full object-cover object-[50%_96%] scale-[1.22] origin-[50%_96%]"
       />
 
       {/* Image A (default visible hero background on top of Image B) */}
@@ -74,13 +74,6 @@ const displayChars = 'SAMARTH'.split('');
       </div>
     </div>
 
-    {/* Transparent-backdrop WebGL reveal canvas: paints Image B over Image A & SAMARTH wordmark where cursor moves, keeping white signature (#ffffff) intact above at z-20 */}
-    <canvas
-      data-hero-water-canvas
-      aria-hidden="true"
-      class="pointer-events-none absolute inset-0 z-[15] block h-full w-full opacity-0 transition-opacity duration-300"
-    ></canvas>
-
     {/* Full-width edge-to-edge white handwritten signature overlay */}
     <svg
       data-hero-signature
@@ -104,26 +97,42 @@ const displayChars = 'SAMARTH'.split('');
         <path data-sig-stroke="5" d="" />
       </g>
     </svg>
+
+    {/* Transparent-backdrop WebGL reveal canvas: inside the cursor wake, reveals Image B + white SAMARTH + black signature */}
+    <canvas
+      data-hero-water-canvas
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 z-[25] block h-full w-full opacity-0 transition-opacity duration-300"
+    ></canvas>
   </div>
 
   {/* Subtle darkening scrim as the dark About sheet slides over the Hero */}
   <div
     data-hero-scrim
     aria-hidden="true"
-    class="pointer-events-none absolute inset-0 z-20 bg-neutral-900 opacity-0 will-change-[opacity]"
+    class="pointer-events-none absolute inset-0 z-[30] bg-neutral-900 opacity-0 will-change-[opacity]"
   ></div>
 </section>
 
 <style>
   [data-hero-section].is-water-fallback .hero-layer-a,
-  [data-hero-section].is-water-fallback [data-hero-wordmark] {
-    transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  [data-hero-section].is-water-fallback [data-hero-wordmark],
+  [data-hero-section].is-water-fallback [data-sig-group] {
+    transition:
+      opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+      color 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+      stroke 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   @media (hover: hover) {
-    [data-hero-section].is-water-fallback:hover .hero-layer-a,
-    [data-hero-section].is-water-fallback:hover [data-hero-wordmark] {
+    [data-hero-section].is-water-fallback:hover .hero-layer-a {
       opacity: 0;
+    }
+    [data-hero-section].is-water-fallback:hover [data-hero-wordmark] {
+      color: #ffffff;
+    }
+    [data-hero-section].is-water-fallback:hover [data-sig-group] {
+      stroke: #000000;
     }
   }
 </style>
@@ -163,15 +172,89 @@ const displayChars = 'SAMARTH'.split('');
     const aboutSection = document.getElementById('about');
     if (!heroSection || !heroStage) return;
 
-    if (waterCanvas) {
-      waterController = initHeroWaterReveal(heroSection, waterCanvas, {
-        imageA: heroBg?.getAttribute('src') || undefined,
-        imageB: heroFallbackB?.getAttribute('src') || undefined,
-      });
-    }
-
     let introStarted = false;
     let introDone = false;
+
+    const drawRevealOverlay = (
+      ctx2d: CanvasRenderingContext2D,
+      _cssW: number,
+      _cssH: number,
+      dpr: number,
+    ) => {
+      const stageRect = heroStage.getBoundingClientRect();
+      const stageScale = stageRect.width / Math.max(heroStage.offsetWidth, 1);
+
+      ctx2d.save();
+      ctx2d.scale(dpr, dpr);
+
+      // 1. Draw crisp WHITE "SAMARTH" letters at exact DOM character positions
+      if (wordmarkEl && heroChars.length > 0) {
+        const wmStyle = getComputedStyle(wordmarkEl);
+        ctx2d.font = `${wmStyle.fontWeight} ${wmStyle.fontSize} ${wmStyle.fontFamily}`;
+        ctx2d.fillStyle = '#ffffff';
+        ctx2d.textAlign = 'center';
+        ctx2d.textBaseline = 'alphabetic';
+        ctx2d.shadowColor = 'rgba(0, 0, 0, 0.38)';
+        ctx2d.shadowBlur = 16;
+        ctx2d.shadowOffsetY = 6;
+
+        heroChars.forEach((charEl) => {
+          const ch = charEl.textContent?.trim();
+          if (!ch) return;
+          const charRect = charEl.getBoundingClientRect();
+          const clipRect = (charEl.parentElement ?? charEl).getBoundingClientRect();
+          const opacity = parseFloat(getComputedStyle(charEl).opacity);
+          if (opacity <= 0.01) return;
+
+          const metrics = ctx2d.measureText(ch);
+          const fontSizePx = parseFloat(wmStyle.fontSize) || 120;
+          const ascent = metrics.fontBoundingBoxAscent || fontSizePx * 0.78;
+          const descent = metrics.fontBoundingBoxDescent || fontSizePx * 0.14;
+          const charH = charRect.height / stageScale;
+          const leading = charH - (ascent + descent);
+          const baselineY = (charRect.top - stageRect.top) / stageScale + leading * 0.5 + ascent;
+          const centerX = (charRect.left - stageRect.left) / stageScale + (charRect.width / stageScale) * 0.5;
+
+          ctx2d.save();
+          ctx2d.globalAlpha = opacity;
+          ctx2d.beginPath();
+          ctx2d.rect(
+            (clipRect.left - stageRect.left) / stageScale,
+            (clipRect.top - stageRect.top) / stageScale,
+            clipRect.width / stageScale,
+            clipRect.height / stageScale,
+          );
+          ctx2d.clip();
+          ctx2d.fillText(ch, centerX, baselineY);
+          ctx2d.restore();
+        });
+      }
+
+      // 2. Draw crisp BLACK signature strokes at exact SVG geometry & dash progress
+      if (sigPaths.length > 0 && sigGroup) {
+        const strokeW = parseFloat(sigGroup.getAttribute('stroke-width') || '2.45');
+        ctx2d.strokeStyle = '#000000';
+        ctx2d.lineWidth = strokeW;
+        ctx2d.lineCap = 'round';
+        ctx2d.lineJoin = 'round';
+        ctx2d.shadowColor = 'rgba(255, 255, 255, 0.22)';
+        ctx2d.shadowBlur = 3;
+        ctx2d.shadowOffsetY = 0;
+
+        sigPaths.forEach((pathEl) => {
+          const d = pathEl.getAttribute('d');
+          if (!d) return;
+          const len = pathEl.getTotalLength();
+          const dashOffset = parseFloat(getComputedStyle(pathEl).strokeDashoffset) || 0;
+          if (len - dashOffset <= 0.25) return;
+          ctx2d.setLineDash([len, len]);
+          ctx2d.lineDashOffset = dashOffset;
+          ctx2d.stroke(new Path2D(d));
+        });
+      }
+
+      ctx2d.restore();
+    };
 
     const buildSignatureGeometry = (): number[] => {
       if (!sigSvg || !wordmarkEl || sigPaths.length < 6) return [];
@@ -274,6 +357,14 @@ const displayChars = 'SAMARTH'.split('');
     const lengths = buildSignatureGeometry();
     if (sigSvg) sigSvg.style.opacity = '1';
 
+    if (waterCanvas) {
+      waterController = initHeroWaterReveal(heroSection, waterCanvas, {
+        imageA: heroBg?.getAttribute('src') || undefined,
+        imageB: heroFallbackB?.getAttribute('src') || undefined,
+        drawRevealOverlay,
+      });
+    }
+
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
       gsap.set([heroStage, heroMedia, ...heroChars], { clearProps: 'all', opacity: 1, yPercent: 0 });
@@ -283,6 +374,7 @@ const displayChars = 'SAMARTH'.split('');
         p.style.strokeDashoffset = '0';
       });
       if (heroScrim) gsap.set(heroScrim, { opacity: 0 });
+      waterController?.syncOverlay();
       return;
     }
 
@@ -300,6 +392,7 @@ const displayChars = 'SAMARTH'.split('');
           gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
         });
       }
+      waterController?.syncOverlay();
     };
     window.addEventListener('resize', onResize, { passive: true });
     let active = true;
@@ -316,8 +409,12 @@ const displayChars = 'SAMARTH'.split('');
     ctx = gsap.context(() => {
       const introTl = gsap.timeline({
         paused: true,
+        onUpdate: () => {
+          waterController?.syncOverlay(true);
+        },
         onComplete: () => {
           introDone = true;
+          waterController?.syncOverlay(false);
         },
       });
 
