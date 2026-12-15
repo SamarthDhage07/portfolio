@@ -2,7 +2,40 @@
 import { siteContent } from '../data/content';
 ---
 
-<c-menu-header data-astro-transition-persist="site-header" class="c-menu-header">
+<c-menu-header data-astro-transition-persist="site-header" class="c-menu-header is-nav-hidden">
+  {/* White handwritten signature logo anchored at top-left */}
+  <a
+    href="/#top"
+    data-site-logo
+    aria-label={siteContent.nav.homeLabel}
+    class="c-site-logo"
+  >
+    <svg
+      viewBox="0 0 180 135"
+      aria-hidden="true"
+      focusable="false"
+      class="c-site-logo_svg"
+    >
+      <g
+        fill="none"
+        stroke="currentColor"
+        stroke-width="4.4"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M55 55 C53 78, 41 120, 27 127 C20 128, 16 118, 15 98 C14 63, 13 22, 10 6 C8 4, 5 7, 6 18 C9 40, 23 58, 47 69 C65 78, 70 89, 61 99 C50 107, 25 110, 21 107 C25 101, 51 89, 68 83"
+        />
+        <path
+          d="M39 84 C36 81, 44 70, 47 64 C51 72, 59 84, 67 90 C68 80, 69 74, 70 75 C70 81, 69 86, 71 85 C73 79, 75 73, 76 74 C77 80, 77 84, 79 83 C81 77, 82 72, 83 73 C84 80, 85 83, 89 80 C95 73, 100 66, 103 65 C98 64, 93 71, 93 78 C94 81, 100 79, 103 72 C105 66, 105 66, 105 74 C106 78, 110 75, 114 67 C115 62, 115 58, 118 59 C120 61, 119 67, 122 69 C125 70, 129 61, 134 47 C137 38, 138 35, 138 35 C136 47, 134 59, 135 65 C137 68, 143 60, 147 45 C150 37, 151 33, 151 33 C148 46, 145 59, 146 64 C149 56, 152 50, 154 51 C154 58, 156 63, 162 63 C167 63, 171 59, 174 55"
+        />
+        <path
+          d="M120 47 C130 42, 143 39, 155 38"
+        />
+      </g>
+    </svg>
+  </a>
+
   {/* Dark slate blurred scrim matching #303d57cc */}
   <div data-menu-scrim aria-hidden="true" class="c-menu-scrim"></div>
 
@@ -95,9 +128,9 @@ import { siteContent } from '../data/content';
 
 <style>
   .c-menu-header {
-    --menu-blue: #cc1c15;
-    --menu-ink: #ffffff;
-    --menu-scrim: rgba(18, 18, 18, 0.78);
+    --menu-blue: #8eb2ff;
+    --menu-ink: #000000;
+    --menu-scrim: rgba(48, 61, 87, 0.8);
     --menu-open-duration: 0.7s;
     --menu-close-duration: 0.25s;
     --menu-ease: cubic-bezier(0.23, 1, 0.32, 1); /* power4.out */
@@ -120,10 +153,77 @@ import { siteContent } from '../data/content';
     pointer-events: none;
   }
 
+  /* Top-left white handwritten signature website logo */
+  .c-site-logo {
+    position: fixed;
+    top: var(--grid-margin);
+    left: var(--spacing-site-margin);
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: clamp(3.85rem, 6vw, 5.75rem);
+    color: #ffffff;
+    pointer-events: all;
+    text-decoration: none;
+    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.42));
+    transform: translateY(0);
+    transition:
+      transform 0.4s var(--menu-ease),
+      color 0.25s var(--menu-ease),
+      opacity 0.25s var(--menu-ease);
+  }
+
+  .c-site-logo.is-on-light {
+    color: #181818;
+    filter: none;
+  }
+
+  .c-site-logo_svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    transition: transform 0.25s var(--menu-ease);
+  }
+
+  @media (hover: hover) {
+    .c-site-logo:hover .c-site-logo_svg {
+      transform: scale(1.05);
+    }
+  }
+
+  .c-site-logo:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+
+  @media (width < 640px) {
+    .c-menu-header {
+      justify-content: flex-end;
+    }
+    .c-menu-header.is-open {
+      justify-content: center;
+    }
+  }
+
+  @media (width < 420px) {
+    .c-site-logo {
+      width: 3.35rem;
+    }
+    .c-menu-header:not(.is-open) .c-button {
+      column-gap: 0.5rem;
+      padding: 0 9px;
+      font-size: 0.72rem;
+    }
+  }
+
   /* Blurred dark-slate scrim */
   .c-menu-scrim {
     position: fixed;
     inset: 0;
+    z-index: 2;
     background-color: var(--menu-scrim);
     -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
@@ -147,6 +247,7 @@ import { siteContent } from '../data/content';
   /* Compact floating #8eb2ff pill card */
   .c-menu-header_container {
     position: relative;
+    z-index: 3;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     width: 100%;
@@ -157,20 +258,32 @@ import { siteContent } from '../data/content';
     background-color: var(--menu-blue);
     color: var(--menu-ink);
     pointer-events: all;
+    opacity: 1;
     transform: translateY(0);
     transition:
       transform 0.4s var(--menu-ease),
+      opacity 0.3s var(--menu-ease),
       max-width var(--menu-open-duration) var(--menu-ease);
+  }
+
+  @media (width < 640px) {
+    .c-menu-header:not(.is-open) .c-menu-header_container {
+      width: auto;
+      max-width: calc(100% - 5.75rem);
+      margin-right: var(--spacing-site-margin);
+      margin-left: 0;
+    }
   }
 
   .c-menu-header.is-open .c-menu-header_container {
     max-width: min(27.5rem, calc(100% - var(--container-padding) * 2));
   }
 
-  /* Scroll down hides floating bar; scroll up / top / open shows it */
-  .c-menu-header.is-scroll-hidden:not(.is-open) .c-menu-header_container {
-    transform: translateY(calc(-100% - var(--grid-margin) - 4.5rem));
-    transition-duration: 0.25s;
+  /* Hide navbar initially at top; reveal smoothly once user starts scrolling */
+  .c-menu-header.is-nav-hidden:not(.is-open) .c-menu-header_container {
+    transform: translateY(calc(-100% - var(--grid-margin) - 2rem));
+    opacity: 0;
+    pointer-events: none;
   }
 
   /* Action Pills */
@@ -489,6 +602,8 @@ import { siteContent } from '../data/content';
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .c-site-logo,
+    .c-site-logo_svg,
     .c-menu-scrim,
     .c-menu-header_container,
     .c-button,
@@ -548,6 +663,7 @@ import { siteContent } from '../data/content';
       const togglerLabel = this.querySelector<HTMLElement>('[data-menu-toggler-label]');
       const mainPanel = this.querySelector<HTMLElement>('[data-menu-main]');
       const scrim = this.querySelector<HTMLElement>('[data-menu-scrim]');
+      const siteLogo = this.querySelector<HTMLAnchorElement>('[data-site-logo]');
       const ctaLink = this.querySelector<HTMLAnchorElement>('[data-menu-cta]');
       const navLinks = Array.from(this.querySelectorAll<HTMLAnchorElement>('[data-menu-nav-link]'));
 
@@ -557,7 +673,6 @@ import { siteContent } from '../data/content';
       const { signal } = controller;
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
       let isOpen = false;
-      let lastScrollY = window.scrollY;
       let ticking = false;
 
       const getOutsideRoots = () =>
@@ -576,19 +691,36 @@ import { siteContent } from '../data/content';
         });
       };
 
+      const syncLogoContrast = () => {
+        if (!siteLogo) return;
+        const logoRect = siteLogo.getBoundingClientRect();
+        const probeY = logoRect.top + logoRect.height * 0.5;
+        const lightSections = document.querySelectorAll<HTMLElement>(
+          '#work, #achievements, #hobby, #contact, [data-project-page]',
+        );
+        let overLight = false;
+        lightSections.forEach((sec) => {
+          const r = sec.getBoundingClientRect();
+          if (probeY >= r.top && probeY <= r.bottom) {
+            overLight = true;
+          }
+        });
+        // Keep crisp dark ink on project detail pages unless specifically in dark hero/sections
+        if (location.pathname.startsWith('/projects/')) {
+          overLight = true;
+        }
+        siteLogo.classList.toggle('is-on-light', overLight);
+      };
+
       const syncScrollState = () => {
         ticking = false;
         const y = window.scrollY;
-
-        if (isOpen || y <= 72) {
-          this.classList.remove('is-scroll-hidden');
-        } else if (y > lastScrollY + 6) {
-          this.classList.add('is-scroll-hidden');
-        } else if (y < lastScrollY - 6) {
-          this.classList.remove('is-scroll-hidden');
-        }
-        lastScrollY = y;
+        const hideNav = !isOpen && y <= 40;
+        this.classList.toggle('is-nav-hidden', hideNav);
+        syncLogoContrast();
       };
+
+      syncScrollState();
 
       window.addEventListener(
         'scroll',
@@ -623,10 +755,13 @@ import { siteContent } from '../data/content';
         });
 
         if (isOpen) {
-          this.classList.remove('is-scroll-hidden');
+          this.classList.remove('is-nav-hidden');
           requestAnimationFrame(() => navLinks[0]?.focus({ preventScroll: true }));
-        } else if (restoreFocus) {
-          toggler.focus({ preventScroll: true });
+        } else {
+          syncScrollState();
+          if (restoreFocus) {
+            toggler.focus({ preventScroll: true });
+          }
         }
       };
 
@@ -701,6 +836,12 @@ import { siteContent } from '../data/content';
       if (ctaLink) {
         ctaLink.addEventListener('click', (e) => handleSectionLink(ctaLink, e), { signal });
       }
+      if (siteLogo) {
+        siteLogo.addEventListener('click', (e) => handleSectionLink(siteLogo, e), { signal });
+      }
+
+      const onPageLoad = () => syncScrollState();
+      document.addEventListener('astro:page-load', onPageLoad, { signal });
 
       document.addEventListener(
         'astro:before-swap',

@@ -13,6 +13,8 @@ export interface HeroWaterConfig {
   imageAFocal: readonly [number, number];
   /** CSS object-position focal point for Image B [x 0..1, y 0..1] */
   imageBFocal: readonly [number, number];
+  /** Zoom factor (>= 1.0) on Image B to shift framing upward cleanly */
+  imageBZoom: number;
   /** Low-res ping-pong simulation width in texels (128–256 recommended) */
   simResolution: number;
   /** Base UV radius of the cursor wake */
@@ -31,13 +33,21 @@ export interface HeroWaterConfig {
   idleRippleEnabled: boolean;
   /** Delay before faint idle ripple begins (ms) */
   idleDelayMs: number;
+  /** Optional callback drawing revealed-state overlay (white SAMARTH + black signature) */
+  drawRevealOverlay?: (
+    ctx: CanvasRenderingContext2D,
+    cssWidth: number,
+    cssHeight: number,
+    dpr: number,
+  ) => void;
 }
 
 export const HERO_WATER_CONFIG: HeroWaterConfig = {
   imageA: '/images/hero-portrait.jpg',
   imageB: '/images/hero-reveal.jpg',
   imageAFocal: [0.5, 0.22],
-  imageBFocal: [0.5, 0.52],
+  imageBFocal: [0.5, 0.96],
+  imageBZoom: 1.22,
   simResolution: 224,
   cursorRadius: 0.068,
   velocityStrength: 10.0,
@@ -282,23 +292,23 @@ const COMPOSITE_SRC = `#version 300 es
 precision highp float;
 in vec2 vUv;
 uniform sampler2D uImageB;
+uniform sampler2D uOverlayB;
+uniform float uHasOverlay;
 uniform sampler2D uState;
 uniform float uCanvasAspect;
 uniform float uAspectB;
 uniform vec2 uFocalB;
+uniform float uZoomB;
 out vec4 fragColor;
 
-vec2 coverUv(vec2 uv, float imgAspect, float boxAspect, vec2 focal) {
+vec2 coverUv(vec2 uv, float imgAspect, float boxAspect, vec2 focal, float zoom) {
   float topY = 1.0 - uv.y;
-  float u = uv.x;
-  float v = topY;
-  if (boxAspect > imgAspect) {
-    float scaleY = imgAspect / boxAspect;
-    v = (1.0 - scaleY) * focal.y + topY * scaleY;
-  } else {
-    float scaleX = boxAspect / imgAspect;
-    u = (1.0 - scaleX) * focal.x + uv.x * scaleX;
-  }
+  float scaleX = boxAspect < imgAspect ? boxAspect / imgAspect : 1.0;
+  float scaleY = boxAspect > imgAspect ? imgAspect / boxAspect : 1.0;
+  float spanX = scaleX / max(zoom, 1.0);
+  float spanY = scaleY / max(zoom, 1.0);
+  float u = (1.0 - spanX) * focal.x + uv.x * spanX;
+  float v = (1.0 - spanY) * focal.y + topY * spanY;
   return vec2(u, 1.0 - v);
 }
 
@@ -311,10 +321,15 @@ void main() {
     return;
   }
 
-  vec2 uvB = clamp(coverUv(vUv, uAspectB, uCanvasAspect, uFocalB), 0.001, 0.999);
+  vec2 uvB = clamp(coverUv(vUv, uAspectB, uCanvasAspect, uFocalB, uZoomB), 0.001, 0.999);
   vec3 colB = texture(uImageB, uvB).rgb;
 
-  // Premultiplied alpha output so edges composite smoothly over Image A and SAMARTH text
+  if (uHasOverlay > 0.5) {
+    vec4 ovB = texture(uOverlayB, vUv);
+    colB = colB * (1.0 - ovB.a) + ovB.rgb;
+  }
+
+  // Premultiplied alpha output so edges composite cleanly over Image A and red SAMARTH text
   fragColor = vec4(colB * revealMask, revealMask);
 }
 `;
@@ -442,6 +457,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 
 export interface HeroWaterController {
   destroy: () => void;
+  syncOverlay: (onlyIfActive?: boolean) => void;
 }
 
 /**
@@ -464,7 +480,10 @@ export function initHeroWaterReveal(
 
   if (reducedMotion.matches) {
     enableCssFallback();
-    return { destroy: () => heroSection.classList.remove('is-water-fallback') };
+    return {
+      destroy: () => heroSection.classList.remove('is-water-fallback'),
+      syncOverlay: () => {},
+    };
   }
 
   let gl: WebGL2RenderingContext | null = null;
@@ -488,7 +507,10 @@ export function initHeroWaterReveal(
 
   if (!gl || !hasFloatTarget) {
     enableCssFallback();
-    return { destroy: () => heroSection.classList.remove('is-water-fallback') };
+    return {
+      destroy: () => heroSection.classList.remove('is-water-fallback'),
+      syncOverlay: () => {},
+    };
   }
 
   let destroyed = false;
@@ -508,6 +530,13 @@ export function initHeroWaterReveal(
   let quadVbo: WebGLBuffer | null = null;
 
   let texB: WebGLTexture | null = null;
+  let texOverlayB: WebGLTexture | null = null;
+  let hasOverlayTex = false;
+  let overlayCanvas: HTMLCanvasElement | null = null;
+  let overlayCtx: CanvasRenderingContext2D | null = null;
+  let cssWidth = 1280;
+  let cssHeight = 720;
+  let currentDpr = 1;
   let velocity: DoubleFBO | null = null;
   let divergence: FBO | null = null;
   let curl: FBO | null = null;
@@ -570,10 +599,13 @@ export function initHeroWaterReveal(
     ]);
     pComposite = createProgram(gl, COMPOSITE_SRC, [
       'uImageB',
+      'uOverlayB',
+      'uHasOverlay',
       'uState',
       'uCanvasAspect',
       'uAspectB',
       'uFocalB',
+      'uZoomB',
     ]);
     programs.push(
       pSplatVel,
@@ -590,7 +622,10 @@ export function initHeroWaterReveal(
     );
   } catch {
     enableCssFallback();
-    return { destroy: () => heroSection.classList.remove('is-water-fallback') };
+    return {
+      destroy: () => heroSection.classList.remove('is-water-fallback'),
+      syncOverlay: () => {},
+    };
   }
 
   // Fullscreen quad geometry
@@ -633,6 +668,9 @@ export function initHeroWaterReveal(
     const cssH = Math.max(rect.height, 420);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
+    cssWidth = cssW;
+    cssHeight = cssH;
+    currentDpr = dpr;
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
     canvasAspect = cssW / cssH;
@@ -653,8 +691,55 @@ export function initHeroWaterReveal(
 
   if (!initSimTargets()) {
     enableCssFallback();
-    return { destroy: () => heroSection.classList.remove('is-water-fallback') };
+    return {
+      destroy: () => heroSection.classList.remove('is-water-fallback'),
+      syncOverlay: () => {},
+    };
   }
+
+  const syncOverlay = (onlyIfActive = false) => {
+    if (destroyed || !gl || !cfg.drawRevealOverlay) return;
+    if (onlyIfActive && activeEnergy <= 0.0015 && !rafId) return;
+
+    if (!overlayCanvas) {
+      overlayCanvas = document.createElement('canvas');
+      overlayCtx = overlayCanvas.getContext('2d');
+    }
+    if (!overlayCanvas || !overlayCtx) return;
+
+    if (overlayCanvas.width !== canvas.width || overlayCanvas.height !== canvas.height) {
+      overlayCanvas.width = canvas.width;
+      overlayCanvas.height = canvas.height;
+    }
+
+    overlayCtx.setTransform(1, 0, 0, 1, 0, 0);
+    overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+    cfg.drawRevealOverlay(overlayCtx, cssWidth, cssHeight, currentDpr);
+
+    if (!texOverlayB) {
+      texOverlayB = gl.createTexture();
+      if (!texOverlayB) return;
+      gl.bindTexture(gl.TEXTURE_2D, texOverlayB);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      textures.push(texOverlayB);
+    } else {
+      gl.bindTexture(gl.TEXTURE_2D, texOverlayB);
+    }
+
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, overlayCanvas);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    hasOverlayTex = true;
+
+    if (texturesReady && activeEnergy > 0.0015 && !rafId) {
+      renderComposite((performance.now() - startTime) / 1000);
+    }
+  };
 
   const createImageTexture = (img: HTMLImageElement): WebGLTexture | null => {
     if (!gl) return null;
@@ -744,9 +829,19 @@ export function initHeroWaterReveal(
     gl.bindTexture(gl.TEXTURE_2D, state.read.texture);
     gl.uniform1i(pComposite.uniforms.uState, 1);
 
+    if (hasOverlayTex && texOverlayB) {
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, texOverlayB);
+      gl.uniform1i(pComposite.uniforms.uOverlayB, 2);
+      gl.uniform1f(pComposite.uniforms.uHasOverlay, 1.0);
+    } else {
+      gl.uniform1f(pComposite.uniforms.uHasOverlay, 0.0);
+    }
+
     gl.uniform1f(pComposite.uniforms.uCanvasAspect, canvasAspect);
     gl.uniform1f(pComposite.uniforms.uAspectB, aspectB);
     gl.uniform2f(pComposite.uniforms.uFocalB, cfg.imageBFocal[0], cfg.imageBFocal[1]);
+    gl.uniform1f(pComposite.uniforms.uZoomB, cfg.imageBZoom);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -1001,6 +1096,7 @@ export function initHeroWaterReveal(
       if (destroyed) return;
       if (initSimTargets() && texturesReady) {
         activeEnergy = 0;
+        syncOverlay(false);
         renderComposite((performance.now() - startTime) / 1000);
       }
     });
@@ -1033,6 +1129,7 @@ export function initHeroWaterReveal(
         return;
       }
       texturesReady = true;
+      syncOverlay(false);
       renderComposite(0);
       canvas.style.opacity = '1';
       heroSection.classList.add('has-water-webgl');
@@ -1043,6 +1140,7 @@ export function initHeroWaterReveal(
     });
 
   return {
+    syncOverlay,
     destroy() {
       destroyed = true;
       stopLoop();
