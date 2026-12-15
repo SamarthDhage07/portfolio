@@ -98,6 +98,54 @@ const displayChars = 'SAMARTH'.split('');
       </g>
     </svg>
 
+    {/* Identical native DOM/SVG clone revealed inside expanding swap circle so text & signature stay rock-steady */}
+    <div
+      data-hero-swap-clone
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 z-[22] hidden"
+    >
+      <div
+        class="pointer-events-none absolute bottom-[13%] left-1/2 z-10 inline-flex max-w-[94vw] -translate-x-1/2 items-center justify-center select-none sm:bottom-[10%]"
+      >
+        <div
+          data-hero-clone-wordmark
+          class="flex items-center justify-center whitespace-nowrap text-center uppercase text-white drop-shadow-[0_10px_28px_rgba(0,0,0,0.45)]"
+          style="font-family: 'Anton', Impact, var(--font-clash), sans-serif; font-size: clamp(3.35rem, 16.5vw, 11.5rem); line-height: 0.86; letter-spacing: 0.012em;"
+        >
+          {displayChars.map((ch) => (
+            <span class="inline-block overflow-hidden py-[0.04em]">
+              <span data-hero-clone-char class="inline-block will-change-transform">
+                {ch}
+              </span>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <svg
+        data-hero-clone-signature
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 z-20 h-full w-full overflow-hidden"
+      >
+        <g
+          data-clone-sig-group
+          fill="none"
+          stroke="#000000"
+          stroke-width="2.45"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          style="filter: drop-shadow(0 2px 7px rgba(255, 255, 255, 0.22));"
+        >
+          <path data-clone-sig-stroke="0" d="" />
+          <path data-clone-sig-stroke="1" d="" />
+          <path data-clone-sig-stroke="2" d="" />
+          <path data-clone-sig-stroke="3" d="" />
+          <path data-clone-sig-stroke="4" d="" />
+          <path data-clone-sig-stroke="5" d="" />
+        </g>
+      </svg>
+    </div>
+
     {/* Transparent-backdrop WebGL reveal canvas: inside the cursor wake, reveals Image B + white SAMARTH + black signature */}
     <canvas
       data-hero-water-canvas
@@ -105,6 +153,33 @@ const displayChars = 'SAMARTH'.split('');
       class="pointer-events-none absolute inset-0 z-[25] block h-full w-full opacity-0 transition-opacity duration-300"
     ></canvas>
   </div>
+
+  {/* Right-middle floating liquid swap button to interchange Scene A <-> Scene B */}
+  <button
+    type="button"
+    data-hero-swap
+    aria-pressed="false"
+    aria-label="Swap hero scene"
+    title="Switch hero scene"
+    class="group absolute right-3 top-1/2 z-[28] flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-[#121212]/65 text-white shadow-[0_8px_28px_rgba(0,0,0,0.42)] backdrop-blur-md transition duration-300 hover:scale-105 hover:border-[#8eb2ff]/80 hover:bg-[#121212]/88 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8eb2ff] sm:right-5 sm:h-12 sm:w-12 md:right-7"
+  >
+    <svg
+      data-hero-swap-icon
+      viewBox="0 0 24 24"
+      width="19"
+      height="19"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.9"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      class="pointer-events-none transition-transform duration-500 ease-out"
+    >
+      <path d="M7 16V4m0 0L3 8m4-4 4 4" />
+      <path d="M17 8v12m0 0 4-4m-4 4-4-4" />
+    </svg>
+  </button>
 
   {/* Subtle darkening scrim as the dark About sheet slides over the Hero */}
   <div
@@ -115,6 +190,22 @@ const displayChars = 'SAMARTH'.split('');
 </section>
 
 <style>
+  /* Swapped calm state (Scene B: Image B + white SAMARTH + black signature) */
+  [data-hero-section].is-swapped .hero-layer-a {
+    opacity: 0;
+  }
+  [data-hero-section].is-swapped [data-hero-wordmark] {
+    color: #ffffff;
+  }
+  [data-hero-section].is-swapped [data-sig-group] {
+    stroke: #000000;
+    filter: drop-shadow(0 2px 7px rgba(255, 255, 255, 0.22)) !important;
+  }
+  [data-hero-section].is-swapped [data-hero-swap-icon] {
+    transform: rotate(180deg);
+  }
+
+  /* Fallback CSS crossfade when WebGL or reduced motion is active */
   [data-hero-section].is-water-fallback .hero-layer-a,
   [data-hero-section].is-water-fallback [data-hero-wordmark],
   [data-hero-section].is-water-fallback [data-sig-group] {
@@ -125,14 +216,23 @@ const displayChars = 'SAMARTH'.split('');
   }
 
   @media (hover: hover) {
-    [data-hero-section].is-water-fallback:hover .hero-layer-a {
+    [data-hero-section].is-water-fallback:not(.is-swapped):hover .hero-layer-a {
       opacity: 0;
     }
-    [data-hero-section].is-water-fallback:hover [data-hero-wordmark] {
+    [data-hero-section].is-water-fallback:not(.is-swapped):hover [data-hero-wordmark] {
       color: #ffffff;
     }
-    [data-hero-section].is-water-fallback:hover [data-sig-group] {
+    [data-hero-section].is-water-fallback:not(.is-swapped):hover [data-sig-group] {
       stroke: #000000;
+    }
+    [data-hero-section].is-water-fallback.is-swapped:hover .hero-layer-a {
+      opacity: 1;
+    }
+    [data-hero-section].is-water-fallback.is-swapped:hover [data-hero-wordmark] {
+      color: #cc1c15;
+    }
+    [data-hero-section].is-water-fallback.is-swapped:hover [data-sig-group] {
+      stroke: #ffffff;
     }
   }
 </style>
@@ -146,12 +246,15 @@ const displayChars = 'SAMARTH'.split('');
 
   let ctx: gsap.Context | undefined;
   let resizeCleanup: (() => void) | undefined;
+  let swapBtnCleanup: (() => void) | undefined;
   let waterController: HeroWaterController | undefined;
 
   function initHero() {
     ctx?.revert();
     resizeCleanup?.();
     resizeCleanup = undefined;
+    swapBtnCleanup?.();
+    swapBtnCleanup = undefined;
     waterController?.destroy();
     waterController = undefined;
 
@@ -162,6 +265,15 @@ const displayChars = 'SAMARTH'.split('');
     const heroBg = document.querySelector<HTMLImageElement>('[data-hero-bg]');
     const heroFallbackB = document.querySelector<HTMLImageElement>('[data-hero-fallback-b]');
     const waterCanvas = document.querySelector<HTMLCanvasElement>('[data-hero-water-canvas]');
+    const swapBtn = document.querySelector<HTMLButtonElement>('[data-hero-swap]');
+    const swapClone = document.querySelector<HTMLElement>('[data-hero-swap-clone]');
+    const cloneWordmarkEl = document.querySelector<HTMLElement>('[data-hero-clone-wordmark]');
+    const cloneChars = Array.from(document.querySelectorAll<HTMLElement>('[data-hero-clone-char]'));
+    const cloneSigSvg = document.querySelector<SVGSVGElement>('[data-hero-clone-signature]');
+    const cloneSigGroup = document.querySelector<SVGGElement>('[data-clone-sig-group]');
+    const cloneSigPaths = Array.from(
+      document.querySelectorAll<SVGPathElement>('[data-hero-clone-signature] [data-clone-sig-stroke]'),
+    );
     const wordmarkEl = document.querySelector<HTMLElement>('[data-hero-wordmark]');
     const heroChars = Array.from(document.querySelectorAll<HTMLElement>('[data-hero-char]'));
     const sigSvg = document.querySelector<SVGSVGElement>('[data-hero-signature]');
@@ -172,6 +284,9 @@ const displayChars = 'SAMARTH'.split('');
     const aboutSection = document.getElementById('about');
     if (!heroSection || !heroStage) return;
 
+    heroSection.classList.remove('is-swapped');
+    swapBtn?.setAttribute('aria-pressed', 'false');
+
     let introStarted = false;
     let introDone = false;
 
@@ -180,23 +295,28 @@ const displayChars = 'SAMARTH'.split('');
       _cssW: number,
       _cssH: number,
       dpr: number,
+      variant: 'sceneA' | 'sceneB',
     ) => {
       const stageRect = heroStage.getBoundingClientRect();
       const stageScale = stageRect.width / Math.max(heroStage.offsetWidth, 1);
+      const isSceneB = variant === 'sceneB';
 
       ctx2d.save();
       ctx2d.scale(dpr, dpr);
 
-      // 1. Draw crisp WHITE "SAMARTH" letters at exact DOM character positions
+      // 1. Draw "SAMARTH" letters at exact DOM character positions
       if (wordmarkEl && heroChars.length > 0) {
         const wmStyle = getComputedStyle(wordmarkEl);
         ctx2d.font = `${wmStyle.fontWeight} ${wmStyle.fontSize} ${wmStyle.fontFamily}`;
-        ctx2d.fillStyle = '#ffffff';
+        if ('letterSpacing' in ctx2d) {
+          (ctx2d as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '0px';
+        }
+        ctx2d.fillStyle = isSceneB ? '#ffffff' : '#cc1c15';
         ctx2d.textAlign = 'center';
         ctx2d.textBaseline = 'alphabetic';
-        ctx2d.shadowColor = 'rgba(0, 0, 0, 0.38)';
-        ctx2d.shadowBlur = 16;
-        ctx2d.shadowOffsetY = 6;
+        ctx2d.shadowColor = isSceneB ? 'rgba(0, 0, 0, 0.38)' : 'rgba(0, 0, 0, 0.45)';
+        ctx2d.shadowBlur = isSceneB ? 16 : 22;
+        ctx2d.shadowOffsetY = isSceneB ? 6 : 8;
 
         heroChars.forEach((charEl) => {
           const ch = charEl.textContent?.trim();
@@ -213,7 +333,7 @@ const displayChars = 'SAMARTH'.split('');
           const charH = charRect.height / stageScale;
           const leading = charH - (ascent + descent);
           const baselineY = (charRect.top - stageRect.top) / stageScale + leading * 0.5 + ascent;
-          const centerX = (charRect.left - stageRect.left) / stageScale + (charRect.width / stageScale) * 0.5;
+          const centerX = (charRect.left - stageRect.left) / stageScale + metrics.width * 0.5;
 
           ctx2d.save();
           ctx2d.globalAlpha = opacity;
@@ -230,16 +350,16 @@ const displayChars = 'SAMARTH'.split('');
         });
       }
 
-      // 2. Draw crisp BLACK signature strokes at exact SVG geometry & dash progress
+      // 2. Draw signature strokes at exact SVG geometry & dash progress
       if (sigPaths.length > 0 && sigGroup) {
         const strokeW = parseFloat(sigGroup.getAttribute('stroke-width') || '2.45');
-        ctx2d.strokeStyle = '#000000';
+        ctx2d.strokeStyle = isSceneB ? '#000000' : '#ffffff';
         ctx2d.lineWidth = strokeW;
         ctx2d.lineCap = 'round';
         ctx2d.lineJoin = 'round';
-        ctx2d.shadowColor = 'rgba(255, 255, 255, 0.22)';
-        ctx2d.shadowBlur = 3;
-        ctx2d.shadowOffsetY = 0;
+        ctx2d.shadowColor = isSceneB ? 'rgba(255, 255, 255, 0.22)' : 'rgba(0, 0, 0, 0.4)';
+        ctx2d.shadowBlur = isSceneB ? 3 : 6;
+        ctx2d.shadowOffsetY = isSceneB ? 0 : 2;
 
         sigPaths.forEach((pathEl) => {
           const d = pathEl.getAttribute('d');
@@ -265,9 +385,10 @@ const displayChars = 'SAMARTH'.split('');
       const H = Math.max(stageRect.height, 460);
 
       sigSvg.setAttribute('viewBox', `0 0 ${W.toFixed(1)} ${H.toFixed(1)}`);
-      if (sigGroup) {
-        sigGroup.setAttribute('stroke-width', W < 640 ? '1.95' : '2.45');
-      }
+      cloneSigSvg?.setAttribute('viewBox', `0 0 ${W.toFixed(1)} ${H.toFixed(1)}`);
+      const strokeW = W < 640 ? '1.95' : '2.45';
+      if (sigGroup) sigGroup.setAttribute('stroke-width', strokeW);
+      if (cloneSigGroup) cloneSigGroup.setAttribute('stroke-width', strokeW);
 
       const cx = wordRect.left - stageRect.left + wordRect.width / 2;
       const cy = wordRect.top - stageRect.top + wordRect.height / 2;
@@ -347,7 +468,9 @@ const displayChars = 'SAMARTH'.split('');
       const lengths: number[] = [];
 
       sigPaths.forEach((pathEl, i) => {
-        pathEl.setAttribute('d', dList[i] ?? '');
+        const dVal = dList[i] ?? '';
+        pathEl.setAttribute('d', dVal);
+        cloneSigPaths[i]?.setAttribute('d', dVal);
         lengths.push(pathEl.getTotalLength());
       });
 
@@ -357,12 +480,67 @@ const displayChars = 'SAMARTH'.split('');
     const lengths = buildSignatureGeometry();
     if (sigSvg) sigSvg.style.opacity = '1';
 
+    const syncCloneVisualState = (targetSwapped: boolean) => {
+      if (cloneWordmarkEl) {
+        cloneWordmarkEl.style.color = targetSwapped ? '#ffffff' : '#cc1c15';
+      }
+      if (cloneSigGroup) {
+        cloneSigGroup.setAttribute('stroke', targetSwapped ? '#000000' : '#ffffff');
+        cloneSigGroup.style.filter = targetSwapped
+          ? 'drop-shadow(0 2px 7px rgba(255, 255, 255, 0.22))'
+          : 'drop-shadow(0 2px 7px rgba(0, 0, 0, 0.4))';
+      }
+      cloneChars.forEach((cEl, idx) => {
+        const src = heroChars[idx];
+        if (!src) return;
+        const st = getComputedStyle(src);
+        cEl.style.opacity = st.opacity;
+        cEl.style.transform = st.transform;
+      });
+      cloneSigPaths.forEach((cPath, idx) => {
+        const src = sigPaths[idx];
+        if (!src) return;
+        const st = getComputedStyle(src);
+        cPath.style.strokeDasharray = st.strokeDasharray;
+        cPath.style.strokeDashoffset = st.strokeDashoffset;
+      });
+    };
+
     if (waterCanvas) {
       waterController = initHeroWaterReveal(heroSection, waterCanvas, {
         imageA: heroBg?.getAttribute('src') || undefined,
         imageB: heroFallbackB?.getAttribute('src') || undefined,
         drawRevealOverlay,
+        onSwapFrame: (info) => {
+          if (!swapClone) return;
+          if (!info.active) {
+            swapClone.style.display = 'none';
+            swapClone.style.clipPath = '';
+            return;
+          }
+          if (swapClone.style.display !== 'block' || !introDone) {
+            syncCloneVisualState(info.targetSwapped);
+            swapClone.style.display = 'block';
+          }
+          swapClone.style.clipPath = `circle(${info.radiusPx.toFixed(1)}px at ${info.originX.toFixed(1)}px ${info.originY.toFixed(1)}px)`;
+        },
+        onSwapComplete: (swapped) => {
+          heroSection.classList.toggle('is-swapped', swapped);
+          swapBtn?.setAttribute('aria-pressed', String(swapped));
+        },
       });
+    }
+
+    if (swapBtn) {
+      const onSwapClick = () => {
+        const rect = swapBtn.getBoundingClientRect();
+        waterController?.triggerSwap(
+          rect.left + rect.width * 0.5,
+          rect.top + rect.height * 0.5,
+        );
+      };
+      swapBtn.addEventListener('click', onSwapClick);
+      swapBtnCleanup = () => swapBtn.removeEventListener('click', onSwapClick);
     }
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -558,6 +736,8 @@ const displayChars = 'SAMARTH'.split('');
     ctx = undefined;
     resizeCleanup?.();
     resizeCleanup = undefined;
+    swapBtnCleanup?.();
+    swapBtnCleanup = undefined;
     waterController?.destroy();
     waterController = undefined;
   });

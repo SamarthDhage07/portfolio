@@ -1,491 +1,1606 @@
 ---
-import { siteContent } from '../data/content';
-import MediaSlot from './MediaSlot.astro';
-import SwapCta from './SwapCta.astro';
+import { newspaperMeta, portfolioProjects } from '../data/projects';
 
-const projects = siteContent.work.projects;
+const buildDateLabel = new Date().toLocaleDateString('en-US', {
+  weekday: 'long',
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+});
+
+// Page 0 = Closed Hardcover; Pages 1..N = portfolioProjects in order
+const totalPages = 1 + portfolioProjects.length;
+const projectCountPadded = String(portfolioProjects.length).padStart(2, '0');
+
+interface ProseToken {
+  text: string;
+  isTerm: boolean;
+}
+
+function tokenizeTerms(text: string, terms: string[]): ProseToken[] {
+  if (!terms.length) return [{ text, isTerm: false }];
+  const escaped = terms
+    .map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .sort((a, b) => b.length - a.length);
+  const pattern = new RegExp(`(\\b(?:${escaped.join('|')})\\b)`, 'gi');
+  const rawParts = text.split(pattern);
+  const lowerSet = new Set(terms.map((t) => t.toLowerCase()));
+  return rawParts
+    .filter((part) => part.length > 0)
+    .map((part) => ({
+      text: part,
+      isTerm: lowerSet.has(part.toLowerCase()),
+    }));
+}
+
+function plateBorderClass(plate: 'cyan' | 'magenta' | 'yellow'): string {
+  if (plate === 'cyan') return 'border-l-[4px] border-l-[#62bddb]';
+  if (plate === 'magenta') return 'border-l-[4px] border-l-[#e791ad]';
+  return 'border-l-[4px] border-l-[#e4d265]';
+}
 ---
 
 <section
   id="work"
+  data-work-motion="on"
+  data-edition="night"
+  data-total-pages={totalPages}
   aria-labelledby="work-heading"
-  class="relative px-site-margin py-section-high"
+  class="work-newsprint relative overflow-x-clip px-site-margin py-0 text-[#e0dcd3] selection:bg-[#62bddb] selection:text-[#252628]"
 >
-  <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-[5] bg-neutral-100"></div>
+  <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-[5] bg-[#252628]"></div>
 
-  <div class="relative z-20">
-    <div class="mb-8 flex flex-col justify-between gap-6 sm:mb-10 sm:flex-row sm:items-end" data-reveal-block>
-    <div>
-      <p class="type-author-semibold-14 mb-3 text-neutral-700">
-        {siteContent.work.eyebrow}
-      </p>
-      <h2 id="work-heading" class="type-clash-semibold-xl max-w-[20ch] text-neutral-900">
-        {siteContent.work.headline}
-      </h2>
-    </div>
+  <div data-np-pin-stage class="np-pin-stage relative z-30 mx-auto flex min-h-[100svh] max-w-[82rem] flex-col justify-center pt-14 pb-3">
+    <div
+      data-np-live-region
+      aria-live="polite"
+      aria-atomic="true"
+      class="sr-only"
+    ></div>
 
-    <div class="flex items-center gap-3 self-start sm:self-end">
-      <span
-        data-slider-counter
-        class="type-author-semibold-14 mr-2 text-neutral-700 tabular-nums"
-        aria-live="polite"
-      >
-        01 / {String(projects.length).padStart(2, '0')}
-      </span>
-      <button
-        type="button"
-        data-slider-previous
-        aria-label="Previous project"
-        class="flex h-11 w-11 cursor-pointer items-center justify-center rounded-sm border border-neutral-900/20 bg-neutral-100 text-neutral-900 transition-colors hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
-      >
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
-        </svg>
-      </button>
-      <button
-        type="button"
-        data-slider-next
-        aria-label="Next project"
-        class="flex h-11 w-11 cursor-pointer items-center justify-center rounded-sm border border-neutral-900/20 bg-neutral-100 text-neutral-900 transition-colors hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
-      >
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
-        </svg>
-      </button>
-    </div>
-  </div>
+    <div class="np-stage-header mb-2.5 flex flex-wrap items-center justify-between gap-2 border-y border-[#e0dcd3]/50 bg-[#252628] px-3 py-1.5">
+      <div class="flex items-center gap-2.5">
+        <span data-np-running-header class="np-sans text-[0.68rem] font-bold uppercase tracking-[0.14em] text-[#e0dcd3]">
+          {newspaperMeta.masthead} · Front Cover
+        </span>
+        <span aria-hidden="true" class="hidden text-[#5c5b58] sm:inline">|</span>
+        <span class="np-sans hidden text-[0.66rem] uppercase tracking-[0.1em] text-[#a9a59d] md:inline">
+          {newspaperMeta.editionLabel} · <time data-np-live-date>{buildDateLabel}</time>
+        </span>
+      </div>
 
-  <featured-work-slider
-    class="block"
-    data-project-count={projects.length}
-    tabindex="0"
-    aria-roledescription="carousel"
-    aria-label="Featured projects"
-  >
-    {/* Floating circular Drag cursor (desktop fine pointers) */}
-    <div data-drag-cursor aria-hidden="true" class="drag-cursor type-author-semibold-14">
-      <span class="drag-cursor-content">
-        <svg class="drag-cursor-arrow" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
-          <path d="M7 1L3 5l4 4" fill="none" stroke="currentColor" stroke-width="1.5" />
-        </svg>
-        <span>{siteContent.work.dragCursorLabel}</span>
-        <svg class="drag-cursor-arrow" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
-          <path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" />
-        </svg>
-      </span>
-    </div>
+      <div class="flex items-center gap-3">
+        <span
+          data-np-scroll-hint
+          class="np-sans hidden text-[0.64rem] font-semibold uppercase tracking-[0.12em] text-[#a9a59d] transition-opacity duration-300 sm:inline"
+        >
+          Scroll to open book &#8595;
+        </span>
 
-    <div class="touch-pan-y overflow-hidden rounded-lg" data-viewport data-lenis-prevent>
-      <div class="flex gap-gutter select-none" data-track>
-        {
-          projects.map((project, index) => (
-            <article
-              data-slide
-              data-index={index}
-              class="box-border w-full min-w-0 shrink-0 rounded-lg bg-neutral-900/5 p-5 sm:p-8 lg:p-10"
-            >
-              <div class="grid grid-cols-12 gap-gutter">
-                {/* Media container */}
-                <div class="col-span-12 lg:col-span-7">
-                  <MediaSlot
-                    slot={project.media}
-                    loading="lazy"
-                    showPathHint={true}
-                    class="shadow-xs"
-                  />
-                </div>
-
-                {/* Details, 2-line description, tags, and 2-3 stat chips */}
-                <div class="col-span-12 flex min-w-0 flex-col pt-2 lg:col-span-5 lg:pt-0">
-                  <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
-                    <h3 class="type-author-semibold-32 min-w-0 text-neutral-900">
-                      {project.title}
-                    </h3>
-                    <SwapCta
-                      href={project.actionHref}
-                      label={project.actionLabel}
-                      variant="white"
-                      size="md"
-                      icon={false}
-                      external={project.external}
-                      ariaLabel={`${project.title} — ${project.actionLabel}`}
-                      dataAttributes={{ 'data-live-link': 'true', draggable: 'false' }}
-                    />
-                  </div>
-
-                  {/* 2-line editorial description */}
-                  <p class="type-author-medium-18 line-clamp-3 max-w-[54ch]">
-                    {project.description}
-                  </p>
-
-                  {/* Tags */}
-                  <ul class="mt-5 flex flex-wrap gap-2" aria-label={`${project.title} tags`}>
-                    {project.tags.map((tag) => (
-                      <li class="rounded-sm border border-neutral-900/15 bg-neutral-100/80 px-2.5 py-1 font-author text-xs font-semibold tracking-[0.04em] uppercase text-neutral-700">
-                        {tag}
-                      </li>
-                    ))}
-                  </ul>
-
-                  {/* 2 to 3 stat chips matching jeppesen.dev card chips */}
-                  <ul
-                    class="mt-auto flex flex-wrap gap-2.5 pt-7"
-                    aria-label={`${project.title} metrics`}
-                  >
-                    {project.stats.map((stat) => (
-                      <li class="flex items-center gap-3 rounded-lg bg-neutral-100 p-1.5 pr-4">
-                        <span class="type-clash-semibold-14 flex items-center whitespace-nowrap rounded-lg bg-neutral-700 px-2.5 py-1.5 text-neutral-100">
-                          {stat.value}
-                        </span>
-                        <span class="type-author-semibold-16 text-neutral-900">
-                          {stat.label}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </article>
-          ))
-        }
+        <button
+          type="button"
+          data-np-motion-toggle
+          aria-pressed="true"
+          class="np-sans inline-flex items-center gap-2 border border-[#e0dcd3]/70 bg-[#252628] px-2.5 py-0.5 text-[0.66rem] font-bold uppercase tracking-[0.12em] text-[#e0dcd3] transition-colors hover:bg-[#e0dcd3] hover:text-[#252628] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e0dcd3]"
+        >
+          <span aria-hidden="true" class="h-2 w-2 rounded-full bg-[#e0dcd3]"></span>
+          <span data-np-motion-label>Motion: On</span>
+        </button>
       </div>
     </div>
 
-    {/* Slide dot indicators for quick jump & accessibility */}
-    <div class="mt-4 flex items-center justify-center gap-2" role="tablist" aria-label="Select project slide">
-      {
-        projects.map((project, index) => (
+    <div
+      data-np-book
+      class="np-book relative mx-auto w-full will-change-transform"
+    >
+      <div data-np-spread-viewport class="np-spread-viewport relative w-full overflow-visible">
+        <div
+          aria-hidden="true"
+          data-np-left-thickness
+          class="np-book-edge np-book-edge--left pointer-events-none absolute inset-y-1.5 -left-2.5 hidden w-2.5 lg:block"
+        ></div>
+
+        <div
+          aria-hidden="true"
+          data-np-right-thickness
+          class="np-book-edge np-book-edge--right pointer-events-none absolute inset-y-1.5 -right-2.5 hidden w-2.5 lg:block"
+        ></div>
+
+        <div
+          aria-hidden="true"
+          data-np-center-spine
+          class="np-center-spine pointer-events-none absolute inset-y-0 left-1/2 z-30 hidden w-8 -translate-x-1/2 lg:block"
+        ></div>
+
+        <div data-np-pages-track class="np-pages-stack relative w-full">
+          {/* PAGE 0: CLOSED 3D HARDCOVER EDITION */}
+          <section
+            data-np-page="0"
+            data-page-role="active"
+            aria-label="Cover — The Samarth Times"
+            aria-hidden="false"
+            tabindex="-1"
+            class="np-page-spread np-cover-spread grid w-full grid-cols-1 lg:grid-cols-2"
+          >
+            <div aria-hidden="true" class="np-cover-empty-left hidden lg:block"></div>
+
+            <div class="np-page-right np-hardcover relative flex h-full flex-col justify-between overflow-hidden rounded-r-[0.85rem] rounded-l-[0.25rem] border border-[#5c5b58]/80 p-6 sm:p-8">
+              <div aria-hidden="true" class="np-hardcover-spine pointer-events-none absolute inset-y-0 left-0 w-7"></div>
+              <div aria-hidden="true" class="np-hardcover-foreedge pointer-events-none absolute inset-y-2 right-0 w-2.5"></div>
+              <div aria-hidden="true" class="pointer-events-none absolute inset-5 border border-[#e0dcd3]/20"></div>
+
+              <div class="relative z-10 pl-4 pr-2">
+                <div class="flex items-center justify-between border-b border-[#e0dcd3]/25 pb-2.5">
+                  <span class="np-sans text-[0.65rem] font-bold uppercase tracking-[0.16em] text-[#a9a59d]">
+                    {newspaperMeta.editionLabel}
+                  </span>
+                  <span class="np-sans text-[0.65rem] font-bold uppercase tracking-[0.14em] text-[#a9a59d]">
+                    {projectCountPadded} Bound Projects
+                  </span>
+                </div>
+
+                <h1 id="work-heading" class="np-masthead mt-6 text-[#e0dcd3]">
+                  {newspaperMeta.masthead}
+                </h1>
+                <p class="np-body mt-3 max-w-[38ch] text-[1rem] italic leading-relaxed text-[#a9a59d]">
+                  {newspaperMeta.tagline}
+                </p>
+              </div>
+
+              <div class="relative z-10 pl-4 pr-2">
+                <p class="np-sans mb-2 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#a9a59d]">
+                  Bound Inside This Volume
+                </p>
+                <ol class="divide-y divide-[#e0dcd3]/15 border-y border-[#e0dcd3]/25">
+                  {portfolioProjects.map((project, idx) => (
+                    <li>
+                      <button
+                        type="button"
+                        data-np-go-page={idx + 1}
+                        class="flex w-full items-center justify-between gap-3 py-2 text-left transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e0dcd3]"
+                      >
+                        <span class="flex items-baseline gap-2.5">
+                          <span class="np-sans text-[0.66rem] font-bold text-[#a9a59d] tabular-nums">
+                            {project.number}
+                          </span>
+                          <span class="np-headline np-headline--cover-item text-[#e0dcd3]">
+                            {project.title}
+                          </span>
+                        </span>
+                        <span class="np-sans text-[0.64rem] uppercase tracking-[0.1em] text-[#a9a59d]">
+                          {project.tags[0]} &#9758;
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+
+                <div class="mt-4 flex items-center justify-between gap-3">
+                  <span class="np-sans text-[0.64rem] uppercase tracking-[0.12em] text-[#a9a59d]">
+                    Scroll down to open hardcover
+                  </span>
+                  <button
+                    type="button"
+                    data-np-go-page="1"
+                    class="np-sans inline-flex items-center gap-1.5 border border-[#e0dcd3]/80 bg-[#e0dcd3] px-3.5 py-1.5 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-[#252628] transition-colors hover:bg-transparent hover:text-[#e0dcd3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e0dcd3]"
+                  >
+                    <span>Open Book</span>
+                    <span aria-hidden="true">&#9758;</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* PAGES 1..N: PROJECTS SPREADS IN ORDER */}
+          {portfolioProjects.map((project, index) => {
+            const pageIdx = index + 1;
+            const slabBg =
+              project.plateColor === 'cyan'
+                ? 'border-[#62bddb] bg-[#62bddb] text-[#252628]'
+                : project.plateColor === 'magenta'
+                  ? 'border-[#e791ad] bg-[#e791ad] text-[#252628]'
+                  : 'border-[#e4d265] bg-[#e4d265] text-[#252628]';
+
+            return (
+              <article
+                data-np-page={pageIdx}
+                aria-label={`Project ${project.number} — ${project.title}`}
+                aria-hidden="true"
+                tabindex="-1"
+                class="np-page-spread np-open-spread grid w-full grid-cols-1 overflow-hidden rounded-[0.85rem] border border-[#5c5b58] bg-[#252628] lg:grid-cols-2"
+              >
+                {/* LEFT SPREAD PAGE (Research Verso) */}
+                <div class="np-page-left np-newsprint-grain relative flex flex-col justify-between gap-3 border-b border-[#5c5b58] bg-[#252628] p-4 sm:p-5 lg:border-r lg:border-b-0" data-lenis-prevent>
+                  <div class="flex flex-col gap-2.5">
+                    <div class="flex items-center justify-between border-b border-[#5c5b58] pb-1.5">
+                      <span class="np-sans text-[0.64rem] font-bold uppercase tracking-[0.14em] text-[#a9a59d]">
+                        {newspaperMeta.masthead} · Story {project.number}
+                      </span>
+                      <span class="np-sans text-[0.64rem] font-bold uppercase tracking-[0.12em] text-[#e0dcd3]">
+                        {project.dateline} · {project.byline}
+                      </span>
+                    </div>
+
+                    <div>
+                      <p class="np-sans text-[0.62rem] font-bold uppercase tracking-[0.12em] text-[#62bddb]">
+                        Abstract / Lede
+                      </p>
+                      <p class="np-body np-dropcap mt-1 text-[0.92rem] leading-[1.4] text-[#e0dcd3]">
+                        {tokenizeTerms(project.lede.replace(/^\[Placeholder[^\]]*\]\s*/i, ''), project.keyTerms).map((tok) =>
+                          tok.isTerm ? (
+                            <span class="np-term" data-np-term tabindex="0">{tok.text}</span>
+                          ) : (
+                            tok.text
+                          ),
+                        )}
+                      </p>
+                    </div>
+
+                    <blockquote class="np-pullquote border-l-[3px] border-[#e791ad] pl-3 text-[0.98rem] italic leading-snug text-[#e0dcd3]">
+                      “{project.pullQuote}”
+                    </blockquote>
+
+                    <div class="grid grid-cols-1 gap-2.5 border-t border-[#5c5b58] pt-2.5 sm:grid-cols-2">
+                      <div>
+                        <h3 class="np-sans text-[0.64rem] font-bold uppercase tracking-[0.12em] text-[#e0dcd3]">
+                          I. Problem & Method
+                        </h3>
+                        <p class="np-body mt-1 text-[0.83rem] leading-snug text-[#a9a59d]">
+                          {project.research.problem[0]} {project.research.method[0]}
+                        </p>
+                      </div>
+
+                      <div>
+                        <h3 class="np-sans text-[0.64rem] font-bold uppercase tracking-[0.12em] text-[#e0dcd3]">
+                          II. Findings & Conclusion
+                        </h3>
+                        <p class="np-body mt-1 text-[0.83rem] leading-snug text-[#a9a59d]">
+                          {project.research.findings[0]}
+                        </p>
+                        <p class="np-body mt-1 text-[0.81rem] leading-snug text-[#e0dcd3]/90">
+                          {project.research.conclusion[0]}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div class="border-t border-[#5c5b58] pt-1.5">
+                      <h3 class="np-sans text-[0.6rem] font-bold uppercase tracking-[0.12em] text-[#a9a59d]">
+                        References
+                      </h3>
+                      <p class="np-sans mt-0.5 text-[0.67rem] leading-snug text-[#a9a59d]">
+                        {project.research.references.join(' · ')}
+                      </p>
+                    </div>
+                  </div>
+
+                  <aside class="mt-auto flex flex-col gap-2">
+                    <div class:list={['border border-[#5c5b58] bg-[#252628]/90 px-3 py-2', plateBorderClass(project.plateColor)]}>
+                      <h3 class="np-sans border-b border-[#5c5b58] pb-1 text-[0.62rem] font-bold uppercase tracking-[0.12em] text-[#e0dcd3]">
+                        {project.sideBoxes.classifiedTitle} · {project.sideBoxes.correctionsTitle}
+                      </h3>
+                      <p class="np-sans mt-1 text-[0.67rem] text-[#a9a59d]">
+                        {project.sideBoxes.classified.map((c) => `${c.item}: ${c.specification}`).join(' · ')}
+                      </p>
+                      <p class="np-body mt-1 text-[0.76rem] leading-snug text-[#e791ad]">
+                        {project.sideBoxes.corrections[0]}
+                      </p>
+                      <p class="np-body mt-0.5 text-[0.76rem] leading-snug text-[#e4d265]">
+                        Next: {project.sideBoxes.secondEdition[0]}
+                      </p>
+                    </div>
+                  </aside>
+
+                  <span aria-hidden="true" data-np-more-cue class="np-more-cue hidden">
+                    more below &#8595;
+                  </span>
+                </div>
+
+                {/* RIGHT SPREAD PAGE (Opener Slab + Video/Halftone + Problem/Solution + Figures) */}
+                <div class="np-page-right np-newsprint-grain relative flex flex-col justify-between gap-2.5 bg-[#252628] p-4 sm:p-5" data-lenis-prevent>
+                  <div class="flex flex-col gap-2.5">
+                    <header class="np-opener-slab relative z-20 rounded-t-[0.75rem] rounded-b-[0.2rem] bg-[#e0dcd3] px-4 py-3 text-[#252628]">
+                      <div class="grid grid-cols-1 items-center gap-3 sm:grid-cols-[36%_1fr]">
+                        <div class="select-none overflow-hidden">
+                          <span class="np-display-bill block text-[#252628]">
+                            {project.displayWord}
+                          </span>
+                        </div>
+
+                        <div class="flex flex-col gap-1">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="np-sans inline-flex items-center gap-1.5 text-[0.6rem] font-bold uppercase tracking-[0.12em] text-[#252628]">
+                              <span class:list={['inline-block h-2 w-5 border border-[#252628]/25', slabBg]}></span>
+                              <span>Project {project.number}</span>
+                            </span>
+                            <span class="np-sans text-[0.6rem] font-bold uppercase text-[#252628]/70">
+                              {pageIdx} / {portfolioProjects.length}
+                            </span>
+                          </div>
+
+                          <h2 class="np-headline np-headline--slab text-[#252628]">
+                            {project.title}
+                          </h2>
+                          <p class="np-body text-[0.86rem] italic leading-snug text-[#252628]/80">
+                            {project.deck}
+                          </p>
+                        </div>
+                      </div>
+                    </header>
+
+                    <figure
+                      class="np-halftone-figure relative z-20 border border-[#5c5b58] bg-[#252628] p-1.5"
+                      data-np-halftone-box
+                    >
+                      <div class="relative aspect-[16/9] w-full overflow-hidden border border-[#5c5b58]/70 bg-[#252628]">
+                        {project.mediaType === 'video' && project.media.src ? (
+                          <video
+                            data-np-live-media={pageIdx}
+                            data-np-page-video
+                            src={project.media.src}
+                            autoplay
+                            loop
+                            muted
+                            playsinline
+                            preload={index === 0 ? 'auto' : 'metadata'}
+                            aria-label={project.media.alt}
+                            class="block h-full w-full object-cover"
+                          ></video>
+                        ) : (
+                          <canvas
+                            data-np-halftone
+                            data-np-live-media={pageIdx}
+                            data-np-page-halftone={pageIdx}
+                            data-halftone-seed={project.halftoneSeed}
+                            data-halftone-plate={project.plateColor}
+                            data-halftone-variant="overview"
+                            data-halftone-src={project.media.src}
+                            aria-label={project.media.alt}
+                            class="block h-full w-full cursor-crosshair"
+                          ></canvas>
+                        )}
+                      </div>
+                      <figcaption class="np-sans mt-1 truncate text-[0.63rem] text-[#a9a59d]">
+                        {project.imageCaption}
+                      </figcaption>
+                    </figure>
+
+                    <div class="overflow-hidden rounded-br-[0.75rem] border border-[#e0dcd3]/75 bg-[#252628]">
+                      <div class="grid grid-cols-1 sm:grid-cols-2">
+                        <div class="border-b border-[#5c5b58] bg-[#252628] px-3 py-2 text-[#e0dcd3] sm:border-r sm:border-b-0">
+                          <p class="np-sans text-[0.6rem] font-bold uppercase tracking-[0.12em] text-[#a9a59d]">
+                            {project.problemSolution.problemHeading}
+                          </p>
+                          <p class="np-body mt-0.5 text-[0.81rem] leading-snug text-[#e0dcd3]">
+                            {project.problemSolution.problemBody}
+                          </p>
+                        </div>
+                        <div class="bg-[#e0dcd3] px-3 py-2 text-[#252628]">
+                          <p class="np-sans text-[0.6rem] font-bold uppercase tracking-[0.12em] text-[#252628]/70">
+                            {project.problemSolution.solutionHeading}
+                          </p>
+                          <p class="np-body mt-0.5 text-[0.81rem] leading-snug text-[#252628]">
+                            {project.problemSolution.solutionBody}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="mt-auto flex flex-col gap-2">
+                    <div class="border-t-2 border-b border-[#e0dcd3]/75 bg-[#252628] py-1">
+                      <div class="grid grid-cols-3 divide-x divide-[#5c5b58]">
+                        {project.keyFigures.map((fig) => (
+                          <div class="px-2 py-0.5">
+                            <p class="np-numeral-compact text-[#e0dcd3]">{fig.value}</p>
+                            <p class="np-sans truncate text-[0.6rem] font-bold uppercase tracking-[0.06em] text-[#e0dcd3]">
+                              {fig.label}
+                            </p>
+                            <p class="np-sans truncate text-[0.58rem] text-[#a9a59d]">
+                              {fig.note}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="np-sans text-[0.6rem] font-bold uppercase tracking-[0.1em] text-[#62bddb]">
+                          Inside:
+                        </span>
+                        {project.links.live && (
+                          <a
+                            href={project.links.live}
+                            target="_blank"
+                            rel="noreferrer"
+                            class="np-sans border border-[#5c5b58] px-2 py-0.5 text-[0.62rem] font-bold uppercase text-[#e0dcd3] hover:bg-[#e0dcd3] hover:text-[#252628]"
+                          >
+                            Live
+                          </a>
+                        )}
+                        {project.links.github && (
+                          <a
+                            href={project.links.github}
+                            target="_blank"
+                            rel="noreferrer"
+                            class="np-sans border border-[#5c5b58] px-2 py-0.5 text-[0.62rem] font-bold uppercase text-[#e0dcd3] hover:bg-[#e0dcd3] hover:text-[#252628]"
+                          >
+                            GitHub
+                          </a>
+                        )}
+                        <a
+                          href={project.links.caseStudyHref}
+                          class="np-sans border border-[#5c5b58] px-2 py-0.5 text-[0.62rem] font-bold uppercase text-[#e0dcd3] hover:bg-[#e0dcd3] hover:text-[#252628]"
+                        >
+                          Dedicated Page &#8599;
+                        </a>
+                      </div>
+
+                      {index < portfolioProjects.length - 1 ? (
+                        <button
+                          type="button"
+                          data-np-go-page={pageIdx + 1}
+                          class="np-sans text-[0.65rem] font-bold uppercase tracking-[0.09em] text-[#e0dcd3] underline underline-offset-4 hover:opacity-75"
+                        >
+                          Next: {portfolioProjects[index + 1].title} &#9758;
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          data-np-go-page="0"
+                          class="np-sans text-[0.65rem] font-bold uppercase tracking-[0.09em] text-[#a9a59d] underline underline-offset-4 hover:text-[#e0dcd3]"
+                        >
+                          &#8634; Close Book
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <span aria-hidden="true" data-np-more-cue class="np-more-cue hidden">
+                    more below &#8595;
+                  </span>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* CAST SHADOW OVERLAY (GPU opacity + transform only) */}
+        <div
+          aria-hidden="true"
+          data-np-cast-shadow
+          class="np-cast-shadow pointer-events-none absolute inset-y-0 right-0 z-30 hidden w-full lg:w-1/2"
+        ></div>
+
+        {/* PRE-BUILT PIXEL-IDENTICAL 8-STRIP FLEXIBLE HTML CURL OVERLAY (zero cloneNode on scroll) */}
+        <div
+          aria-hidden="true"
+          data-np-turn-stage
+          class="np-turn-stage pointer-events-none absolute inset-0 z-40 hidden"
+        >
+          <div data-np-curl-pivot class="np-curl-pivot absolute inset-y-0 right-0 w-full lg:w-1/2"></div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="np-stage-footer mt-2.5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e0dcd3]/50 bg-[#252628] px-3 py-2">
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          data-np-prev-btn
+          aria-label="Turn to previous page"
+          class="np-sans inline-flex h-7 w-7 items-center justify-center border border-[#5c5b58] bg-[#252628] text-sm text-[#e0dcd3] transition-colors hover:border-[#e0dcd3] hover:bg-[#e0dcd3] hover:text-[#252628] disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e0dcd3]"
+        >
+          &#8249;
+        </button>
+
+        <nav aria-label="Book page selector" class="flex flex-wrap items-center gap-1">
           <button
             type="button"
-            role="tab"
-            data-slider-dot={index}
-            aria-selected={index === 0 ? 'true' : 'false'}
-            aria-label={`Show ${project.title}`}
-            class="h-2 rounded-full transition-all duration-300 cursor-pointer bg-neutral-900/25 aria-selected:w-8 aria-selected:bg-neutral-900 w-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
-          />
-        ))
-      }
-    </div>
-  </featured-work-slider>
+            data-np-page-btn="0"
+            aria-label="Go to Front Cover"
+            aria-current="page"
+            class="np-page-num np-sans inline-flex h-7 items-center justify-center border border-[#5c5b58] px-2.5 text-[0.66rem] font-bold uppercase tracking-[0.08em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e0dcd3]"
+          >
+            Cover
+          </button>
+          {portfolioProjects.map((project, idx) => (
+            <button
+              type="button"
+              data-np-page-btn={idx + 1}
+              aria-label={`Go to Project ${project.number}: ${project.title}`}
+              aria-current="false"
+              class="np-page-num np-sans inline-flex h-7 min-w-[1.75rem] items-center justify-center border border-[#5c5b58] px-2 text-[0.7rem] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e0dcd3]"
+            >
+              {idx + 1}
+            </button>
+          ))}
+        </nav>
+
+        <button
+          type="button"
+          data-np-next-btn
+          aria-label="Turn to next page"
+          class="np-sans inline-flex h-7 w-7 items-center justify-center border border-[#5c5b58] bg-[#252628] text-sm text-[#e0dcd3] transition-colors hover:border-[#e0dcd3] hover:bg-[#e0dcd3] hover:text-[#252628] disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e0dcd3]"
+        >
+          &#8250;
+        </button>
+      </div>
+
+      <div class="flex flex-1 items-center gap-3 sm:max-w-xs">
+        <span data-np-page-counter class="np-sans shrink-0 text-[0.66rem] font-bold uppercase tracking-[0.1em] text-[#a9a59d] tabular-nums">
+          Cover
+        </span>
+        <div class="relative h-[2px] flex-1 overflow-hidden bg-[#5c5b58]/55">
+          <div
+            data-np-progress-bar
+            class="h-full w-full origin-left scale-x-0 bg-[#e0dcd3]"
+          ></div>
+        </div>
+      </div>
+    </footer>
   </div>
 </section>
 
 <style>
-  [data-track] {
+  .work-newsprint {
+    --np-paper: #252628;
+    --np-paper-shade: #303134;
+    --np-ink: #e0dcd3;
+    --np-ink-soft: #a9a59d;
+    --np-rule: #5c5b58;
+    --np-cyan: #62bddb;
+    --np-magenta: #e791ad;
+    --np-yellow: #e4d265;
+    --np-font-mast: 'Bodoni Moda', 'Playfair Display', Georgia, serif;
+    --np-font-hed: 'Instrument Serif', 'Playfair Display', Georgia, serif;
+    --np-font-body: 'Newsreader', Georgia, serif;
+    --np-font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .np-sans {
+    font-family: var(--np-font-sans);
+  }
+
+  .np-body {
+    font-family: var(--np-font-body);
+  }
+
+  .np-pullquote {
+    font-family: var(--np-font-hed);
+  }
+
+  .np-masthead {
+    font-family: var(--np-font-mast);
+    font-weight: 900;
+    font-size: clamp(2.1rem, 4.3vw, 3.6rem);
+    line-height: 0.94;
+    letter-spacing: -0.03em;
+  }
+
+  .np-headline {
+    font-family: var(--np-font-hed);
+    font-weight: 400;
+    letter-spacing: -0.022em;
+    line-height: 0.9;
+  }
+
+  .np-headline--slab {
+    font-size: clamp(1.85rem, 3.1vw, 2.75rem);
+  }
+
+  .np-headline--cover-item {
+    font-size: clamp(1.25rem, 1.9vw, 1.6rem);
+  }
+
+  .np-display-bill {
+    font-family: var(--np-font-hed);
+    font-weight: 400;
+    font-size: clamp(3.2rem, 5.8vw, 5rem);
+    line-height: 0.82;
+    letter-spacing: -0.04em;
+  }
+
+  .np-dropcap::first-letter {
+    float: left;
+    font-family: var(--np-font-mast);
+    font-weight: 900;
+    font-size: 2.75em;
+    line-height: 0.82;
+    padding-right: 0.14em;
+    padding-top: 0.06em;
+    color: var(--np-ink);
+  }
+
+  .np-numeral-compact {
+    font-family: var(--np-font-hed);
+    font-weight: 400;
+    font-size: clamp(1.4rem, 2.1vw, 1.95rem);
+    line-height: 0.96;
+    letter-spacing: -0.03em;
+  }
+
+  .np-newsprint-grain {
+    background-image: radial-gradient(rgba(224, 220, 211, 0.032) 1px, transparent 0);
+    background-size: 5px 5px;
+  }
+
+  /* Hardcover binding styling */
+  .np-hardcover {
+    background: linear-gradient(145deg, #1d1e21 0%, #18191b 55%, #121315 100%);
+    box-shadow:
+      0 26px 56px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(224, 220, 211, 0.14);
+  }
+
+  .np-hardcover-spine {
+    background: linear-gradient(
+      to right,
+      rgba(0, 0, 0, 0.65) 0%,
+      rgba(224, 220, 211, 0.12) 45%,
+      rgba(0, 0, 0, 0.35) 100%
+    );
+    border-right: 1px solid rgba(224, 220, 211, 0.1);
+  }
+
+  .np-hardcover-foreedge {
+    background: repeating-linear-gradient(
+      to right,
+      #a9a59d 0 1px,
+      #343538 1px 2px,
+      #7c7a74 2px 3px
+    );
+    opacity: 0.65;
+  }
+
+  .np-open-spread {
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58);
+  }
+
+  .np-center-spine {
+    background: linear-gradient(
+      to right,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0.62) 48%,
+      rgba(224, 220, 211, 0.12) 52%,
+      rgba(0, 0, 0, 0.52) 60%,
+      rgba(0, 0, 0, 0) 100%
+    );
+    transition: opacity 0.2s ease;
+  }
+
+  .np-book-edge {
+    border-radius: 0.45rem 0 0 0.45rem;
+    background: repeating-linear-gradient(
+      to right,
+      #1a1b1d 0 1px,
+      #52524f 1px 2px,
+      #2a2b2e 2px 3px
+    );
+    transition: opacity 0.2s ease;
+  }
+
+  .np-book-edge--right {
+    border-radius: 0 0.45rem 0.45rem 0;
+  }
+
+  .work-newsprint[data-work-motion='on'] .np-page-spread {
+    height: clamp(23rem, calc(100svh - 11.5rem), 40rem);
+  }
+
+  .work-newsprint[data-work-motion='on'] .np-pages-stack {
+    position: relative;
+    height: clamp(23rem, calc(100svh - 11.5rem), 40rem);
+  }
+
+  .work-newsprint[data-work-motion='on'] [data-np-page] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .work-newsprint[data-work-motion='on'] [data-np-page][data-page-role='active'] {
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 3;
+  }
+
+  /* Exposed resting halves beneath turning leaf: exact same HTML pixels */
+  .work-newsprint[data-work-motion='on'] [data-np-page][data-page-role='to'] {
+    opacity: 1;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .work-newsprint[data-work-motion='on'] [data-np-page][data-page-role='from'] {
+    opacity: 0;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  @media (min-width: 1024px) {
+    .work-newsprint[data-work-motion='on'] [data-np-page][data-page-role='to'] {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+    }
+
+    .work-newsprint[data-work-motion='on'] [data-np-page][data-page-role='to'] .np-page-left {
+      visibility: hidden;
+    }
+
+    .work-newsprint[data-work-motion='on'] [data-np-page][data-page-role='to'] .np-page-right {
+      border-top-right-radius: 0.85rem;
+      border-bottom-right-radius: 0.85rem;
+      border: 1px solid #5c5b58;
+    }
+
+    .work-newsprint[data-work-motion='on'] [data-np-page='0'][data-page-role='from'] {
+      opacity: 0;
+    }
+
+    .work-newsprint[data-work-motion='on'] [data-np-page][data-page-role='from']:not([data-np-page='0']) {
+      opacity: 1;
+      z-index: 2;
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+    }
+
+    .work-newsprint[data-work-motion='on'] [data-np-page][data-page-role='from']:not([data-np-page='0']) .np-page-right {
+      visibility: hidden;
+    }
+
+    .work-newsprint[data-work-motion='on'] [data-np-page][data-page-role='from']:not([data-np-page='0']) .np-page-left {
+      border-top-left-radius: 0.85rem;
+      border-bottom-left-radius: 0.85rem;
+      border: 1px solid #5c5b58;
+    }
+  }
+
+  /* Pre-built 8-strip HTML flexible curl overlay (0 DOM cloning during scroll, opacity-only shading) */
+  .np-turn-stage.is-turning {
+    display: block;
+  }
+
+  .np-curl-pivot {
+    transform-style: preserve-3d;
+    transform-origin: left center;
     will-change: transform;
   }
 
-  featured-work-slider:focus-visible {
-    outline: 2px solid var(--color-neutral-900);
-    outline-offset: 6px;
-    border-radius: var(--radius-lg);
-  }
-
-  .drag-cursor {
-    z-index: 50;
-    aspect-ratio: 1;
-    background-color: var(--color-neutral-100);
-    color: var(--color-neutral-900);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-neutral-900) 20%, transparent);
-    white-space: nowrap;
-    pointer-events: none;
-    user-select: none;
-    opacity: 0;
-    visibility: hidden;
-    will-change: transform, opacity;
-    border-radius: 50%;
-    place-items: center;
-    padding: 16px;
-    display: grid;
-    position: fixed;
+  :global(.np-curl-hinge) {
+    position: absolute;
     top: 0;
-    left: 0;
+    bottom: 0;
+    transform-origin: left center;
+    transform-style: preserve-3d;
+    will-change: transform;
   }
 
-  .drag-cursor-content {
-    align-items: center;
-    gap: 5px;
+  :global(.np-curl-face) {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  :global(.np-curl-face--front) {
+    background-color: #252628;
+    border-top: 1px solid #5c5b58;
+    border-bottom: 1px solid #5c5b58;
+  }
+
+  :global(.np-curl-face--back) {
+    background-color: #252628;
+    border-top: 1px solid #5c5b58;
+    border-bottom: 1px solid #5c5b58;
+    transform: rotateY(180deg);
+  }
+
+  :global(.np-curl-slice-holder) {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    pointer-events: none;
+  }
+
+  :global(.np-clone-slot) {
+    display: none;
+    height: 100%;
+    width: 100%;
+  }
+
+  /* Match exact pixels of active page halves inside the pre-built curl slots */
+  :global(.np-turn-stage[data-turn-from='0'] .np-clone-slot[data-clone-front='0']),
+  :global(.np-turn-stage[data-turn-from='1'] .np-clone-slot[data-clone-front='1']),
+  :global(.np-turn-stage[data-turn-from='2'] .np-clone-slot[data-clone-front='2']),
+  :global(.np-turn-stage[data-turn-from='3'] .np-clone-slot[data-clone-front='3']),
+  :global(.np-turn-stage[data-turn-from='4'] .np-clone-slot[data-clone-front='4']) {
     display: flex;
   }
 
-  .drag-cursor-arrow {
-    flex-shrink: 0;
-    width: 8px;
-    height: 8px;
+  :global(.np-turn-stage[data-turn-to='1'] .np-clone-slot[data-clone-back='1']),
+  :global(.np-turn-stage[data-turn-to='2'] .np-clone-slot[data-clone-back='2']),
+  :global(.np-turn-stage[data-turn-to='3'] .np-clone-slot[data-clone-back='3']),
+  :global(.np-turn-stage[data-turn-to='4'] .np-clone-slot[data-clone-back='4']) {
+    display: flex;
+  }
+
+  /* Pre-baked static gradient overlays animated by GPU opacity only (zero per-frame gradient repaints!) */
+  :global(.np-shade-layer) {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    will-change: opacity;
+  }
+
+  :global(.np-shade-layer--dark) {
+    background: linear-gradient(to right, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.85));
+  }
+
+  :global(.np-shade-layer--light) {
+    background: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.34) 50%, rgba(255, 255, 255, 0));
+  }
+
+  .np-cast-shadow {
+    display: none;
+    background: linear-gradient(
+      to right,
+      rgba(0, 0, 0, 0.82) 0%,
+      rgba(0, 0, 0, 0.35) 50%,
+      rgba(0, 0, 0, 0) 100%
+    );
+    opacity: 0;
+    will-change: opacity, transform;
+  }
+
+  .np-cast-shadow.is-turning {
+    display: block;
+  }
+
+  @media (min-width: 1024px) {
+    .np-page-left,
+    .np-page-right {
+      height: 100%;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #5c5b58 #252628;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .work-newsprint[data-work-motion='on'] .np-page-spread {
+      height: clamp(24rem, calc(100svh - 11.5rem), 42rem);
+      overflow-y: auto;
+    }
+  }
+
+  .np-more-cue {
+    position: sticky;
+    bottom: 0;
+    align-self: flex-end;
+    background: rgba(37, 38, 40, 0.92);
+    border: 1px solid #5c5b58;
+    padding: 0.15rem 0.45rem;
+    font-family: var(--np-font-sans);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #e0dcd3;
+    pointer-events: none;
+  }
+
+  .np-more-cue.is-visible {
+    display: inline-block;
+  }
+
+  .np-page-num[aria-current='page'] {
+    background-color: #e0dcd3;
+    border-color: #e0dcd3;
+    color: #252628;
+  }
+
+  .np-term {
+    position: relative;
+    display: inline-block;
+    border-bottom: 1px dotted rgba(98, 189, 219, 0.65);
+    cursor: default;
+  }
+
+  .np-term::after {
+    content: '';
+    position: absolute;
+    left: -1px;
+    right: -1px;
+    bottom: -2px;
+    height: 2px;
+    background: var(--np-cyan);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .np-term:hover::after,
+  .np-term:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  .work-newsprint[data-work-motion='off'] .np-book {
+    transform: none !important;
+  }
+
+  .work-newsprint[data-work-motion='off'] .np-pages-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    height: auto;
+  }
+
+  .work-newsprint[data-work-motion='off'] [data-np-page] {
+    position: relative;
+    inset: auto;
+    height: auto;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+
+  .work-newsprint[data-work-motion='off'] .np-cover-spread,
+  .work-newsprint[data-work-motion='off'] .np-turn-stage,
+  .work-newsprint[data-work-motion='off'] .np-cast-shadow,
+  .work-newsprint[data-work-motion='off'] .np-book-edge,
+  .work-newsprint[data-work-motion='off'] .np-center-spine {
+    display: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .np-book {
+      transform: none !important;
+    }
+    .np-pages-stack {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 2rem !important;
+      height: auto !important;
+    }
+    [data-np-page] {
+      position: relative !important;
+      inset: auto !important;
+      height: auto !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+    }
+    .np-cover-spread,
+    .np-turn-stage,
+    .np-cast-shadow,
+    .np-book-edge,
+    .np-center-spine {
+      display: none !important;
+    }
   }
 </style>
 
 <script>
   import gsap from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { newspaperMeta, portfolioProjects } from '../data/projects';
+  import { getLenis } from '../scripts/smoothScroll';
 
-  class FeaturedWorkSlider extends HTMLElement {
-    private cleanup?: () => void;
+  gsap.registerPlugin(ScrollTrigger);
 
-    connectedCallback() {
-      if (this.cleanup) return;
-      const viewport = this.querySelector<HTMLElement>('[data-viewport]');
-      const track = this.querySelector<HTMLElement>('[data-track]');
-      const slides = Array.from(this.querySelectorAll<HTMLElement>('[data-slide]'));
-      const total = slides.length;
-      if (!viewport || !track || total === 0) return;
+  const BOOK_CONFIG = {
+    perspectivePx: 1850,
+    scrollDistancePerPageVh: 90,
+    curlStripsDesktop: 8,
+    curlStripsMobile: 5,
+    curlBendStrength: 1.0,
+    shadowStrength: 0.72,
+    highlightStrength: 0.28,
+    snapEnabled: true,
+    snapDuration: { min: 0.14, max: 0.34 },
+    programmaticTurnMs: 560,
+  };
 
-      const section = this.closest('section');
-      const prevBtn = section?.querySelector<HTMLButtonElement>('[data-slider-previous]');
-      const nextBtn = section?.querySelector<HTMLButtonElement>('[data-slider-next]');
-      const counter = section?.querySelector<HTMLElement>('[data-slider-counter]');
-      const dots = Array.from(this.querySelectorAll<HTMLButtonElement>('[data-slider-dot]'));
-      const dragCursor = this.querySelector<HTMLElement>('[data-drag-cursor]');
+  let cleanupWorkBook: (() => void) | null = null;
 
-      if (dragCursor) document.body.appendChild(dragCursor);
+  function initBookExperience() {
+    cleanupWorkBook?.();
+    cleanupWorkBook = null;
 
-      const controller = new AbortController();
-      const { signal } = controller;
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-      const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const section = document.querySelector<HTMLElement>('#work');
+    const pinStage = document.querySelector<HTMLElement>('[data-np-pin-stage]');
+    const bookEl = document.querySelector<HTMLElement>('[data-np-book]');
+    const spreadViewport = document.querySelector<HTMLElement>('[data-np-spread-viewport]');
+    const turnStage = document.querySelector<HTMLElement>('[data-np-turn-stage]');
+    const curlPivot = document.querySelector<HTMLElement>('[data-np-curl-pivot]');
+    const castShadow = document.querySelector<HTMLElement>('[data-np-cast-shadow]');
+    const centerSpine = document.querySelector<HTMLElement>('[data-np-center-spine]');
+    const leftThickness = document.querySelector<HTMLElement>('[data-np-left-thickness]');
+    const rightThickness = document.querySelector<HTMLElement>('[data-np-right-thickness]');
+    const progressBar = document.querySelector<HTMLElement>('[data-np-progress-bar]');
+    const runningHeader = document.querySelector<HTMLElement>('[data-np-running-header]');
+    const pageCounter = document.querySelector<HTMLElement>('[data-np-page-counter]');
+    const scrollHint = document.querySelector<HTMLElement>('[data-np-scroll-hint]');
+    const liveRegion = document.querySelector<HTMLElement>('[data-np-live-region]');
+    const motionToggle = document.querySelector<HTMLButtonElement>('[data-np-motion-toggle]');
+    const motionLabel = document.querySelector<HTMLElement>('[data-np-motion-label]');
+    const dateEl = document.querySelector<HTMLElement>('[data-np-live-date]');
 
-      const state = { x: 0 };
-      let step = 0;
-      let currentIndex = 0;
-      let pointerId: number | null = null;
-      let startX = 0;
-      let startTrackX = 0;
-      let startIndex = 0;
+    if (!section || !pinStage || !bookEl || !turnStage || !curlPivot) return;
 
-      const updateIndicators = (idx: number) => {
-        if (counter) {
-          counter.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
-        }
-        dots.forEach((dot, i) => {
-          dot.setAttribute('aria-selected', String(i === idx));
-        });
-        slides.forEach((slide, i) => {
-          const active = i === idx;
-          slide.setAttribute('aria-hidden', String(!active));
-          slide.querySelectorAll<HTMLElement>('[data-live-link]').forEach((link) => {
-            if (active) link.removeAttribute('tabindex');
-            else link.setAttribute('tabindex', '-1');
-          });
-        });
-      };
+    if (dateEl) {
+      dateEl.textContent = new Date().toLocaleDateString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      });
+    }
 
-      const render = () => {
-        track.style.transform = `translate3d(${state.x}px, 0, 0)`;
-      };
+    const pageEls = Array.from(section.querySelectorAll<HTMLElement>('[data-np-page]'));
+    const totalPages = pageEls.length;
+    const totalTurns = Math.max(1, totalPages - 1);
+    const pageButtons = Array.from(section.querySelectorAll<HTMLButtonElement>('[data-np-page-btn]'));
+    const goPageTriggers = Array.from(section.querySelectorAll<HTMLElement>('[data-np-go-page]'));
+    const prevBtn = section.querySelector<HTMLButtonElement>('[data-np-prev-btn]');
+    const nextBtn = section.querySelector<HTMLButtonElement>('[data-np-next-btn]');
 
-      const goTo = (nextIdx: number, immediate = false) => {
-        const clamped = ((nextIdx % total) + total) % total;
-        currentIndex = clamped;
-        updateIndicators(currentIndex);
-        if (!step) return;
-        const targetX = -currentIndex * step;
-        gsap.killTweensOf(state);
-        if (immediate || reduced.matches || Math.abs(state.x - targetX) < 0.5) {
-          state.x = targetX;
-          render();
-          return;
-        }
-        gsap.to(state, {
-          x: targetX,
-          duration: 0.7,
-          ease: 'power3.out',
-          overwrite: true,
-          onUpdate: render,
-        });
-      };
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let storedPref: string | null = null;
+    try {
+      storedPref = window.sessionStorage.getItem('samarth-times-motion');
+    } catch {
+      storedPref = null;
+    }
 
-      const measure = () => {
-        const vw = viewport.getBoundingClientRect().width;
-        const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
-        const nextStep = vw ? vw + gap : 0;
-        if (!nextStep || nextStep === step) return;
-        step = nextStep;
-        gsap.killTweensOf(state);
-        state.x = -currentIndex * step;
-        render();
-      };
+    let motionEnabled = !prefersReduced && storedPref !== 'off';
+    const cleanups: Array<() => void> = [];
 
-      const ro = new ResizeObserver(measure);
-      ro.observe(viewport);
-      measure();
-      updateIndicators(0);
+    // Scratch canvas used ONLY to snapshot the live video's current frame into CSS variable (--np-vid-N)
+    const videoSnapCanvas = document.createElement('canvas');
+    videoSnapCanvas.width = 480;
+    videoSnapCanvas.height = 270;
+    const videoSnapCtx = videoSnapCanvas.getContext('2d');
 
-      // Drag cursor handling
-      const quickX = dragCursor ? gsap.quickTo(dragCursor, 'x', { duration: 0.35, ease: 'power3.out' }) : undefined;
-      const quickY = dragCursor ? gsap.quickTo(dragCursor, 'y', { duration: 0.35, ease: 'power3.out' }) : undefined;
-      if (dragCursor) {
-        gsap.set(dragCursor, { xPercent: -100, yPercent: -50, scale: 0.6, transformOrigin: 'right center' });
+    function syncVideoSnapshot(pageIdx: number) {
+      if (!videoSnapCtx) return;
+      const vid = pageEls[pageIdx]?.querySelector<HTMLVideoElement>('video[data-np-page-video]');
+      if (!vid || vid.readyState < 2 || vid.videoWidth === 0) return;
+      try {
+        videoSnapCtx.drawImage(vid, 0, 0, videoSnapCanvas.width, videoSnapCanvas.height);
+        const dataUrl = videoSnapCanvas.toDataURL('image/jpeg', 0.8);
+        turnStage.style.setProperty(`--np-vid-${pageIdx}`, `url("${dataUrl}")`);
+      } catch {
+        // ignore if frame capture blocked
       }
-      let cursorX = 0;
-      let cursorY = 0;
-      let pointerActive = false;
-      let cursorShown = false;
-      let overLink = false;
+    }
 
-      const setCursorVisible = (show: boolean) => {
-        if (!dragCursor || show === cursorShown) return;
-        cursorShown = show;
-        if (show && quickX && quickY) {
-          quickX(cursorX - 16, cursorX - 16);
-          quickY(cursorY, cursorY);
-        }
-        gsap.to(dragCursor, {
-          autoAlpha: show ? 1 : 0,
-          scale: show ? 1 : 0.6,
-          duration: reduced.matches ? 0 : show ? 0.28 : 0.18,
-          ease: show ? 'power3.out' : 'power2.out',
-          overwrite: 'auto',
-        });
-      };
+    function createFaceClone(sourceEl: HTMLElement | null, pageIdx: number, isBack: boolean): HTMLElement {
+      const slot = document.createElement('div');
+      slot.className = 'np-clone-slot';
+      if (isBack) slot.setAttribute('data-clone-back', String(pageIdx));
+      else slot.setAttribute('data-clone-front', String(pageIdx));
 
-      const refreshCursor = () => {
-        if (!pointerActive || !finePointer.matches) {
-          setCursorVisible(false);
-          return;
-        }
-        const rect = viewport.getBoundingClientRect();
-        const inside =
-          cursorX >= rect.left && cursorX <= rect.right && cursorY >= rect.top && cursorY <= rect.bottom;
-        const show = pointerId !== null || (inside && !overLink);
-        setCursorVisible(show);
-        if (cursorShown && quickX && quickY) {
-          quickX(cursorX - 16);
-          quickY(cursorY);
-        }
-      };
+      if (!sourceEl) return slot;
 
-      window.addEventListener(
-        'pointermove',
-        (e) => {
-          if (e.pointerType === 'touch') {
-            pointerActive = false;
-            setCursorVisible(false);
-            return;
-          }
-          cursorX = e.clientX;
-          cursorY = e.clientY;
-          pointerActive = true;
-          overLink =
-            e.target instanceof Element &&
-            Boolean(e.target.closest('a[href], button'));
-          refreshCursor();
-        },
-        { passive: true, signal },
-      );
+      const clone = sourceEl.cloneNode(true) as HTMLElement;
+      clone.classList.remove('border-b', 'lg:border-r', 'border');
+      clone.removeAttribute('data-lenis-prevent');
+      clone.style.height = '100%';
+      clone.style.width = '100%';
+      clone.style.overflow = 'hidden';
 
-      viewport.addEventListener(
-        'pointerdown',
-        (e) => {
-          if (!e.isPrimary || e.button !== 0 || pointerId !== null || !step) return;
-          if (e.target instanceof Element && e.target.closest('a[href], button')) return;
-          gsap.killTweensOf(state);
-          pointerId = e.pointerId;
-          startX = e.clientX;
-          startTrackX = state.x;
-          startIndex = currentIndex;
-          viewport.setPointerCapture(e.pointerId);
-          if (dragCursor && cursorShown) {
-            gsap.to(dragCursor, { scale: 0.85, duration: reduced.matches ? 0 : 0.18 });
-          }
-        },
-        { signal },
-      );
-
-      viewport.addEventListener(
-        'pointermove',
-        (e) => {
-          if (e.pointerId !== pointerId) return;
-          const delta = e.clientX - startX;
-          const minX = -(total - 1) * step;
-          let nextX = startTrackX + delta;
-          if (nextX > 0) nextX *= 0.35;
-          if (nextX < minX) nextX = minX + (nextX - minX) * 0.35;
-          state.x = nextX;
-          render();
-        },
-        { signal },
-      );
-
-      const finishDrag = (e: PointerEvent) => {
-        if (e.pointerId !== pointerId) return;
-        const cancelled = e.type !== 'pointerup';
-        const delta = e.clientX - startX;
-        pointerId = null;
-        if (viewport.hasPointerCapture(e.pointerId)) {
-          viewport.releasePointerCapture(e.pointerId);
-        }
-        if (dragCursor && cursorShown) {
-          gsap.to(dragCursor, { scale: 1, duration: reduced.matches ? 0 : 0.18 });
-        }
-        if (cancelled || Math.abs(delta) < 28) {
-          goTo(startIndex);
-          return;
-        }
-        const direction = delta < 0 ? 1 : -1;
-        const target = Math.max(0, Math.min(total - 1, startIndex + direction));
-        goTo(target);
-      };
-
-      viewport.addEventListener('pointerup', finishDrag, { signal });
-      viewport.addEventListener('pointercancel', finishDrag, { signal });
-      viewport.addEventListener('lostpointercapture', finishDrag, { signal });
-
-      prevBtn?.addEventListener('click', () => goTo(currentIndex - 1), { signal });
-      nextBtn?.addEventListener('click', () => goTo(currentIndex + 1), { signal });
-      dots.forEach((dot, idx) => {
-        dot.addEventListener('click', () => goTo(idx), { signal });
+      // Replace <video> tags inside static strips with CSS-variable backed poster box so live frame transfers instantly
+      clone.querySelectorAll<HTMLVideoElement>('video').forEach((vid) => {
+        const posterBox = document.createElement('div');
+        posterBox.className = 'block h-full w-full bg-[#18191b] bg-cover bg-center';
+        posterBox.style.backgroundImage = `var(--np-vid-${pageIdx}, none)`;
+        vid.replaceWith(posterBox);
       });
 
-      this.addEventListener(
-        'keydown',
-        (e) => {
-          if (e.key === 'ArrowRight') {
-            e.preventDefault();
-            goTo(currentIndex + 1);
-          } else if (e.key === 'ArrowLeft') {
-            e.preventDefault();
-            goTo(currentIndex - 1);
-          }
-        },
-        { signal },
-      );
+      // Remove ids/focus targets inside decorative strips
+      clone.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+      clone.querySelectorAll('a, button').forEach((el) => el.setAttribute('tabindex', '-1'));
 
-      document.addEventListener(
-        'pointerout',
-        (e) => {
-          if (!e.relatedTarget) {
-            pointerActive = false;
-            setCursorVisible(false);
-          }
-        },
-        { signal },
-      );
-      window.addEventListener(
-        'blur',
-        () => {
-          pointerActive = false;
-          setCursorVisible(false);
-        },
-        { signal },
-      );
+      if (isBack) {
+        // Subtle monochrome ink show-through on verso back
+        const bleed = document.createElement('div');
+        bleed.setAttribute('aria-hidden', 'true');
+        bleed.className = 'pointer-events-none absolute inset-0 opacity-[0.04] mix-blend-screen';
+        bleed.style.transform = 'scaleX(-1)';
+        bleed.style.backgroundImage = 'radial-gradient(rgba(224,220,211,0.5) 1px, transparent 0)';
+        bleed.style.backgroundSize = '6px 6px';
+        clone.appendChild(bleed);
+      }
 
-      this.cleanup = () => {
-        controller.abort();
-        ro.disconnect();
-        gsap.killTweensOf(state);
-        if (dragCursor) {
-          gsap.killTweensOf(dragCursor);
-          dragCursor.remove();
+      slot.appendChild(clone);
+      return slot;
+    }
+
+    interface StripRef {
+      hinge: HTMLElement;
+      frontDark: HTMLElement;
+      frontLight: HTMLElement;
+      backDark: HTMLElement;
+      backLight: HTMLElement;
+    }
+
+    let stripRefs: StripRef[] = [];
+    let builtStripCount = 0;
+
+    // Built ONCE at mount/resize (never during active scrolling -> 0 clone/DOM lag during turns!)
+    function prebuildCurlRig() {
+      const isDesktop = window.innerWidth >= 1024;
+      const stripCount = isDesktop ? BOOK_CONFIG.curlStripsDesktop : BOOK_CONFIG.curlStripsMobile;
+      builtStripCount = stripCount;
+      stripRefs = [];
+      curlPivot.innerHTML = '';
+
+      // Pre-build 1 master front-template and 1 master back-template per page once
+      const frontTemplates: HTMLElement[] = [];
+      const backTemplates: HTMLElement[] = [];
+
+      for (let p = 0; p < totalPages; p++) {
+        const page = pageEls[p];
+        const frontSrc = isDesktop ? page?.querySelector<HTMLElement>('.np-page-right') ?? page : page;
+        frontTemplates.push(createFaceClone(frontSrc, p, false));
+
+        if (p > 0) {
+          const backSrc = isDesktop ? page?.querySelector<HTMLElement>('.np-page-left') ?? page : page;
+          backTemplates.push(createFaceClone(backSrc, p, true));
+        } else {
+          backTemplates.push(document.createElement('div'));
+        }
+      }
+
+      let parentEl: HTMLElement = curlPivot;
+
+      for (let i = 0; i < stripCount; i++) {
+        const hinge = document.createElement('div');
+        hinge.className = 'np-curl-hinge';
+        hinge.style.width = i === 0 ? `${(100 / stripCount).toFixed(4)}%` : '100%';
+        hinge.style.left = i === 0 ? '0%' : '100%';
+
+        // FRONT FACE
+        const frontFace = document.createElement('div');
+        frontFace.className = 'np-curl-face np-curl-face--front';
+        const frontHolder = document.createElement('div');
+        frontHolder.className = 'np-curl-slice-holder';
+        frontHolder.style.width = `${stripCount * 100}%`;
+        frontHolder.style.left = `${-i * 100}%`;
+        for (let p = 0; p < totalPages - 1; p++) {
+          frontHolder.appendChild(frontTemplates[p].cloneNode(true));
+        }
+        const frontDark = document.createElement('div');
+        frontDark.className = 'np-shade-layer np-shade-layer--dark';
+        const frontLight = document.createElement('div');
+        frontLight.className = 'np-shade-layer np-shade-layer--light';
+        frontFace.appendChild(frontHolder);
+        frontFace.appendChild(frontDark);
+        frontFace.appendChild(frontLight);
+
+        // BACK FACE (next page's left spread page aligned cleanly after -180deg flip)
+        const backFace = document.createElement('div');
+        backFace.className = 'np-curl-face np-curl-face--back';
+        const backHolder = document.createElement('div');
+        backHolder.className = 'np-curl-slice-holder';
+        backHolder.style.width = `${stripCount * 100}%`;
+        backHolder.style.left = `${-(stripCount - 1 - i) * 100}%`;
+        for (let p = 1; p < totalPages; p++) {
+          backHolder.appendChild(backTemplates[p].cloneNode(true));
+        }
+        const backDark = document.createElement('div');
+        backDark.className = 'np-shade-layer np-shade-layer--dark';
+        const backLight = document.createElement('div');
+        backLight.className = 'np-shade-layer np-shade-layer--light';
+        backFace.appendChild(backHolder);
+        backFace.appendChild(backDark);
+        backFace.appendChild(backLight);
+
+        hinge.appendChild(frontFace);
+        hinge.appendChild(backFace);
+        parentEl.appendChild(hinge);
+
+        stripRefs.push({ hinge, frontDark, frontLight, backDark, backLight });
+        parentEl = hinge;
+      }
+    }
+
+    const scrollContainers = Array.from(section.querySelectorAll<HTMLElement>('[data-lenis-prevent]'));
+    const updateOverflowCues = () => {
+      scrollContainers.forEach((box) => {
+        const cue = box.querySelector<HTMLElement>('[data-np-more-cue]');
+        if (!cue) return;
+        const canScroll = box.scrollHeight - box.clientHeight > 16;
+        const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 10;
+        cue.classList.toggle('is-visible', canScroll && !atBottom);
+      });
+    };
+    scrollContainers.forEach((box) => {
+      box.addEventListener('scroll', updateOverflowCues, { passive: true });
+      cleanups.push(() => box.removeEventListener('scroll', updateOverflowCues));
+    });
+
+    function getSpreadTitle(idx: number): string {
+      if (idx === 0) return 'Front Cover (Closed)';
+      const p = portfolioProjects[idx - 1];
+      return p ? `${p.number} · ${p.title}` : `Spread ${idx}`;
+    }
+
+    let currentLandedPage = 0;
+    let shouldMoveFocusOnLand = false;
+    let activeTurnFrom = -1;
+
+    function updateBookPosition(continuousPagePos: number) {
+      const isDesktop = window.innerWidth >= 1024;
+      if (!motionEnabled || !isDesktop) {
+        bookEl.style.transform = '';
+      } else {
+        const openRatio = Math.max(0, Math.min(1, continuousPagePos));
+        const shiftPct = -25 * (1 - openRatio);
+        bookEl.style.transform = Math.abs(shiftPct) < 0.05 ? '' : `translate3d(${shiftPct.toFixed(2)}%, 0, 0)`;
+      }
+
+      if (centerSpine) centerSpine.style.opacity = continuousPagePos > 0.45 ? '1' : '0';
+      if (leftThickness) leftThickness.style.opacity = continuousPagePos > 0.85 ? '1' : '0';
+      if (rightThickness) {
+        rightThickness.style.opacity =
+          continuousPagePos > 0.15 && continuousPagePos < totalPages - 1.05 ? '1' : '0';
+      }
+    }
+
+    function updateUiIndicators(activeIdx: number, rawProgress: number) {
+      const clampedIdx = Math.max(0, Math.min(totalPages - 1, activeIdx));
+      if (runningHeader) {
+        runningHeader.textContent = `${newspaperMeta.masthead} · ${getSpreadTitle(clampedIdx)}`;
+      }
+      if (pageCounter) {
+        pageCounter.textContent =
+          clampedIdx === 0
+            ? 'Cover'
+            : `${String(clampedIdx).padStart(2, '0')} / ${String(portfolioProjects.length).padStart(2, '0')}`;
+      }
+      if (progressBar) {
+        progressBar.style.transform = `scaleX(${Math.max(0, Math.min(1, rawProgress)).toFixed(4)})`;
+      }
+      if (scrollHint) {
+        scrollHint.style.opacity = clampedIdx === 0 && rawProgress < 0.06 ? '1' : '0';
+      }
+
+      pageButtons.forEach((btn, idx) => {
+        btn.setAttribute('aria-current', idx === clampedIdx ? 'page' : 'false');
+      });
+      if (prevBtn) prevBtn.disabled = clampedIdx <= 0;
+      if (nextBtn) nextBtn.disabled = clampedIdx >= totalPages - 1;
+    }
+
+    function applyLandedPage(pageIdx: number) {
+      const clamped = Math.max(0, Math.min(totalPages - 1, pageIdx));
+      activeTurnFrom = -1;
+      turnStage.classList.remove('is-turning');
+      castShadow?.classList.remove('is-turning');
+
+      pageEls.forEach((el, idx) => {
+        const isCurrent = idx === clamped;
+        el.setAttribute('data-page-role', isCurrent ? 'active' : 'hidden');
+        el.setAttribute('aria-hidden', isCurrent ? 'false' : 'true');
+        if (isCurrent) el.removeAttribute('inert');
+        else el.setAttribute('inert', '');
+
+        el.querySelectorAll<HTMLVideoElement>('[data-np-page-video]').forEach((vid) => {
+          if (isCurrent) vid.play().catch(() => {});
+          else vid.pause();
+        });
+      });
+
+      const changed = clamped !== currentLandedPage;
+      currentLandedPage = clamped;
+
+      const landedEl = pageEls[clamped];
+      if (landedEl) {
+        updateOverflowCues();
+        if (changed && liveRegion) {
+          liveRegion.textContent = getSpreadTitle(clamped);
+        }
+        if (changed && shouldMoveFocusOnLand) {
+          shouldMoveFocusOnLand = false;
+          landedEl.focus({ preventScroll: true });
+        }
+      }
+
+      updateBookPosition(clamped);
+      updateUiIndicators(clamped, clamped / totalTurns);
+    }
+
+    function renderTurnFrame(fromIdx: number, toIdx: number, frac: number) {
+      if (activeTurnFrom !== fromIdx) {
+        activeTurnFrom = fromIdx;
+        syncVideoSnapshot(fromIdx);
+        turnStage.setAttribute('data-turn-from', String(fromIdx));
+        turnStage.setAttribute('data-turn-to', String(toIdx));
+        turnStage.style.perspective = `${BOOK_CONFIG.perspectivePx}px`;
+      }
+
+      turnStage.classList.add('is-turning');
+      castShadow?.classList.add('is-turning');
+
+      pageEls.forEach((el, idx) => {
+        let role = 'hidden';
+        if (idx === fromIdx) role = 'from';
+        else if (idx === toIdx) role = 'to';
+        el.setAttribute('data-page-role', role);
+        el.setAttribute('aria-hidden', idx === toIdx ? 'false' : 'true');
+      });
+
+      const bell = Math.sin(frac * Math.PI);
+      const strength = BOOK_CONFIG.curlBendStrength;
+      const spineAngle = -(180 * frac - 26 * bell * (1 - 1.3 * frac));
+      const crestU = 1 - frac;
+
+      // Pure transform + opacity updates ONLY (0 DOM creation, 0 CSS gradient paint!)
+      for (let i = 0; i < stripRefs.length; i++) {
+        const ref = stripRefs[i];
+        const u = (i + 0.5) / stripRefs.length;
+
+        let angY: number;
+        if (i === 0) {
+          angY = spineAngle;
+        } else {
+          const belly = -11.5 * bell * Math.sin((0.15 + 0.85 * (1 - frac)) * Math.PI * 0.72);
+          const wave = 6.2 * bell * Math.sin(u * Math.PI * 1.5 - frac * Math.PI * 1.25);
+          angY = -((belly + wave) * (8 / builtStripCount) * strength);
+        }
+
+        const tiltX = (i === 0 ? 1.4 : 0.95) * bell * (1 - 1.5 * frac) * strength;
+        const twistZ = -(i === 0 ? -1.1 : 0.42) * bell * Math.sin((frac - 0.5) * Math.PI) * strength;
+
+        ref.hinge.style.transform = `rotateY(${angY.toFixed(2)}deg) rotateX(${tiltX.toFixed(2)}deg) rotateZ(${twistZ.toFixed(2)}deg) translateZ(0)`;
+
+        const highlightOp = BOOK_CONFIG.highlightStrength * bell * Math.exp(-Math.pow(u - crestU, 2) / 0.085);
+        const frontDarkOp = BOOK_CONFIG.shadowStrength * Math.min(1, frac * 1.28) * (0.3 + 0.7 * u);
+        const backDarkOp = BOOK_CONFIG.shadowStrength * Math.min(1, (1 - frac) * 1.28) * (0.3 + 0.7 * (1 - u));
+
+        ref.frontDark.style.opacity = frontDarkOp.toFixed(3);
+        ref.frontLight.style.opacity = highlightOp.toFixed(3);
+        ref.backDark.style.opacity = backDarkOp.toFixed(3);
+        ref.backLight.style.opacity = highlightOp.toFixed(3);
+      }
+
+      if (castShadow) {
+        castShadow.style.opacity = (BOOK_CONFIG.shadowStrength * 0.72 * bell).toFixed(3);
+        castShadow.style.transform = `translate3d(${(-frac * 38).toFixed(1)}%, 0, 0)`;
+      }
+
+      updateBookPosition(fromIdx + frac);
+      updateUiIndicators(frac < 0.5 ? fromIdx : toIdx, (fromIdx + frac) / totalTurns);
+    }
+
+    function applyScrollProgress(progress: number) {
+      if (!motionEnabled) return;
+      const clamped = Math.max(0, Math.min(1, progress));
+      const scaled = clamped * totalTurns;
+      const baseIdx = Math.min(totalTurns - 1, Math.floor(scaled));
+      const frac = scaled - baseIdx;
+
+      if (frac < 0.005) {
+        applyLandedPage(baseIdx);
+      } else if (frac > 0.995) {
+        applyLandedPage(baseIdx + 1);
+      } else {
+        renderTurnFrame(baseIdx, baseIdx + 1, frac);
+      }
+    }
+
+    let scrollTriggerInst: ScrollTrigger | null = null;
+
+    function setupScrollTriggerPin() {
+      scrollTriggerInst?.kill();
+      scrollTriggerInst = null;
+
+      if (!motionEnabled) {
+        turnStage.classList.remove('is-turning');
+        castShadow?.classList.remove('is-turning');
+        bookEl.style.transform = '';
+        pageEls.forEach((el, idx) => {
+          el.removeAttribute('data-page-role');
+          if (idx > 0) {
+            el.removeAttribute('inert');
+            el.setAttribute('aria-hidden', 'false');
+          }
+        });
+        updateOverflowCues();
+        updateUiIndicators(1, 1);
+        return;
+      }
+
+      applyLandedPage(0);
+
+      const scrollPxPerPage = Math.max(
+        480,
+        (window.innerHeight * BOOK_CONFIG.scrollDistancePerPageVh) / 100,
+      );
+      const totalScrollPx = Math.round(totalTurns * scrollPxPerPage);
+
+      scrollTriggerInst = ScrollTrigger.create({
+        trigger: section,
+        pin: pinStage,
+        anticipatePin: 1,
+        start: 'top top',
+        end: () => `+=${totalScrollPx}`,
+        scrub: true,
+        invalidateOnRefresh: true,
+        snap: BOOK_CONFIG.snapEnabled
+          ? {
+              snapTo: 1 / totalTurns,
+              duration: BOOK_CONFIG.snapDuration,
+              delay: 0.04,
+              ease: 'power2.out',
+            }
+          : false,
+        onUpdate: (self) => applyScrollProgress(self.progress),
+      });
+
+      cleanups.push(() => {
+        scrollTriggerInst?.kill();
+        scrollTriggerInst = null;
+      });
+    }
+
+    function navigateToPage(targetIdx: number) {
+      const clamped = Math.max(0, Math.min(totalPages - 1, targetIdx));
+      shouldMoveFocusOnLand = true;
+
+      if (!motionEnabled || !scrollTriggerInst) {
+        pageEls[clamped]?.scrollIntoView({ behavior: 'auto', block: 'start' });
+        applyLandedPage(clamped);
+        return;
+      }
+
+      const targetProgress = clamped / totalTurns;
+      const targetScrollY =
+        scrollTriggerInst.start + (scrollTriggerInst.end - scrollTriggerInst.start) * targetProgress;
+
+      const lenis = getLenis();
+      const pagesDelta = Math.max(1, Math.abs(clamped - currentLandedPage));
+      const durationSec = Math.min(1.2, (pagesDelta * BOOK_CONFIG.programmaticTurnMs) / 1000);
+
+      if (lenis) {
+        lenis.scrollTo(targetScrollY, {
+          duration: durationSec,
+          easing: (t: number) => 1 - Math.pow(1 - t, 3),
+        });
+      } else {
+        window.scrollTo({ top: targetScrollY, behavior: 'smooth' });
+      }
+    }
+
+    pageButtons.forEach((btn) => {
+      const onClick = () => navigateToPage(Number(btn.getAttribute('data-np-page-btn') || '0'));
+      btn.addEventListener('click', onClick);
+      cleanups.push(() => btn.removeEventListener('click', onClick));
+    });
+
+    goPageTriggers.forEach((el) => {
+      const onClick = () => navigateToPage(Number(el.getAttribute('data-np-go-page') || '0'));
+      el.addEventListener('click', onClick);
+      cleanups.push(() => el.removeEventListener('click', onClick));
+    });
+
+    const onPrev = () => navigateToPage(currentLandedPage - 1);
+    const onNext = () => navigateToPage(currentLandedPage + 1);
+    prevBtn?.addEventListener('click', onPrev);
+    nextBtn?.addEventListener('click', onNext);
+    cleanups.push(() => {
+      prevBtn?.removeEventListener('click', onPrev);
+      nextBtn?.removeEventListener('click', onNext);
+    });
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      const inBook = section.contains(document.activeElement) || Boolean(scrollTriggerInst?.isActive);
+      if (!inBook) return;
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        navigateToPage(currentLandedPage + 1);
+      } else {
+        event.preventDefault();
+        navigateToPage(currentLandedPage - 1);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    cleanups.push(() => document.removeEventListener('keydown', onKeyDown));
+
+    if (spreadViewport) {
+      let touchX = 0;
+      let touchY = 0;
+      const onTouchStart = (e: TouchEvent) => {
+        touchX = e.touches[0]?.clientX ?? 0;
+        touchY = e.touches[0]?.clientY ?? 0;
+      };
+      const onTouchEnd = (e: TouchEvent) => {
+        const dx = (e.changedTouches[0]?.clientX ?? touchX) - touchX;
+        const dy = (e.changedTouches[0]?.clientY ?? touchY) - touchY;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          navigateToPage(currentLandedPage + (dx < 0 ? 1 : -1));
         }
       };
+      spreadViewport.addEventListener('touchstart', onTouchStart, { passive: true });
+      spreadViewport.addEventListener('touchend', onTouchEnd, { passive: true });
+      cleanups.push(() => {
+        spreadViewport.removeEventListener('touchstart', onTouchStart);
+        spreadViewport.removeEventListener('touchend', onTouchEnd);
+      });
     }
 
-    disconnectedCallback() {
-      this.cleanup?.();
-      this.cleanup = undefined;
+    const syncMotionState = () => {
+      section.setAttribute('data-work-motion', motionEnabled ? 'on' : 'off');
+      if (motionToggle) motionToggle.setAttribute('aria-pressed', motionEnabled ? 'true' : 'false');
+      if (motionLabel) motionLabel.textContent = motionEnabled ? 'Motion: On' : 'Motion: Off';
+    };
+
+    if (motionToggle) {
+      const onToggleMotion = () => {
+        motionEnabled = !motionEnabled;
+        try {
+          window.sessionStorage.setItem('samarth-times-motion', motionEnabled ? 'on' : 'off');
+        } catch {
+          // ignore
+        }
+        syncMotionState();
+        setupScrollTriggerPin();
+        ScrollTrigger.refresh();
+      };
+      motionToggle.addEventListener('click', onToggleMotion);
+      cleanups.push(() => motionToggle.removeEventListener('click', onToggleMotion));
     }
+
+    // Build curl clones once cleanly right after mount, never during scroll!
+    prebuildCurlRig();
+
+    // Capture initial video snapshots as each video buffers metadata/first frame
+    Array.from(section.querySelectorAll<HTMLVideoElement>('video[data-np-page-video]')).forEach((vid) => {
+      const pIdx = Number(vid.getAttribute('data-np-live-media') || '0');
+      const captureReady = () => syncVideoSnapshot(pIdx);
+      vid.addEventListener('loadeddata', captureReady, { once: true });
+      cleanups.push(() => vid.removeEventListener('loadeddata', captureReady));
+    });
+
+    let lastDesktop = window.innerWidth >= 1024;
+    let resizeTimer = 0;
+    const onResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        const nowDesktop = window.innerWidth >= 1024;
+        if (nowDesktop !== lastDesktop) {
+          lastDesktop = nowDesktop;
+          prebuildCurlRig();
+        }
+        updateOverflowCues();
+        ScrollTrigger.refresh();
+      }, 150);
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    cleanups.push(() => {
+      window.clearTimeout(resizeTimer);
+      window.removeEventListener('resize', onResize);
+    });
+
+    syncMotionState();
+    setupScrollTriggerPin();
+    updateOverflowCues();
+    ScrollTrigger.refresh();
+
+    cleanupWorkBook = () => {
+      cleanups.forEach((fn) => fn());
+    };
   }
 
-  if (!customElements.get('featured-work-slider')) {
-    customElements.define('featured-work-slider', FeaturedWorkSlider);
-  }
+  document.addEventListener('astro:page-load', initBookExperience);
+  document.addEventListener('astro:before-swap', () => cleanupWorkBook?.());
 </script>
