@@ -1,13 +1,6 @@
 ---
 import { newspaperMeta, portfolioProjects } from '../data/projects';
 
-const buildDateLabel = new Date().toLocaleDateString('en-US', {
-  weekday: 'long',
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-});
-
 // Page 0 = Closed Hardcover; Pages 1..N = portfolioProjects in order
 const totalPages = 1 + portfolioProjects.length;
 const projectCountPadded = String(portfolioProjects.length).padStart(2, '0');
@@ -57,37 +50,6 @@ function plateBorderClass(plate: 'cyan' | 'magenta' | 'yellow'): string {
       aria-atomic="true"
       class="sr-only"
     ></div>
-
-    <div class="np-stage-header mb-2.5 flex flex-wrap items-center justify-between gap-2 border-y border-[#e0dcd3]/50 bg-[#252628] px-3 py-1.5">
-      <div class="flex items-center gap-2.5">
-        <span data-np-running-header class="np-sans text-[0.68rem] font-bold uppercase tracking-[0.14em] text-[#e0dcd3]">
-          {newspaperMeta.masthead} · Front Cover
-        </span>
-        <span aria-hidden="true" class="hidden text-[#5c5b58] sm:inline">|</span>
-        <span class="np-sans hidden text-[0.66rem] uppercase tracking-[0.1em] text-[#a9a59d] md:inline">
-          {newspaperMeta.editionLabel} · <time data-np-live-date>{buildDateLabel}</time>
-        </span>
-      </div>
-
-      <div class="flex items-center gap-3">
-        <span
-          data-np-scroll-hint
-          class="np-sans hidden text-[0.64rem] font-semibold uppercase tracking-[0.12em] text-[#a9a59d] transition-opacity duration-300 sm:inline"
-        >
-          Scroll to open book &#8595;
-        </span>
-
-        <button
-          type="button"
-          data-np-motion-toggle
-          aria-pressed="true"
-          class="np-sans inline-flex items-center gap-2 border border-[#e0dcd3]/70 bg-[#252628] px-2.5 py-0.5 text-[0.66rem] font-bold uppercase tracking-[0.12em] text-[#e0dcd3] transition-colors hover:bg-[#e0dcd3] hover:text-[#252628] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e0dcd3]"
-        >
-          <span aria-hidden="true" class="h-2 w-2 rounded-full bg-[#e0dcd3]"></span>
-          <span data-np-motion-label>Motion: On</span>
-        </button>
-      </div>
-    </div>
 
     <div
       data-np-book
@@ -483,63 +445,6 @@ function plateBorderClass(plate: 'cyan' | 'magenta' | 'yellow'): string {
         </div>
       </div>
     </div>
-
-    <footer class="np-stage-footer mt-2.5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e0dcd3]/50 bg-[#252628] px-3 py-2">
-      <div class="flex items-center gap-2">
-        <button
-          type="button"
-          data-np-prev-btn
-          aria-label="Turn to previous page"
-          class="np-sans inline-flex h-7 w-7 items-center justify-center border border-[#5c5b58] bg-[#252628] text-sm text-[#e0dcd3] transition-colors hover:border-[#e0dcd3] hover:bg-[#e0dcd3] hover:text-[#252628] disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e0dcd3]"
-        >
-          &#8249;
-        </button>
-
-        <nav aria-label="Book page selector" class="flex flex-wrap items-center gap-1">
-          <button
-            type="button"
-            data-np-page-btn="0"
-            aria-label="Go to Front Cover"
-            aria-current="page"
-            class="np-page-num np-sans inline-flex h-7 items-center justify-center border border-[#5c5b58] px-2.5 text-[0.66rem] font-bold uppercase tracking-[0.08em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e0dcd3]"
-          >
-            Cover
-          </button>
-          {portfolioProjects.map((project, idx) => (
-            <button
-              type="button"
-              data-np-page-btn={idx + 1}
-              aria-label={`Go to Project ${project.number}: ${project.title}`}
-              aria-current="false"
-              class="np-page-num np-sans inline-flex h-7 min-w-[1.75rem] items-center justify-center border border-[#5c5b58] px-2 text-[0.7rem] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e0dcd3]"
-            >
-              {idx + 1}
-            </button>
-          ))}
-        </nav>
-
-        <button
-          type="button"
-          data-np-next-btn
-          aria-label="Turn to next page"
-          class="np-sans inline-flex h-7 w-7 items-center justify-center border border-[#5c5b58] bg-[#252628] text-sm text-[#e0dcd3] transition-colors hover:border-[#e0dcd3] hover:bg-[#e0dcd3] hover:text-[#252628] disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e0dcd3]"
-        >
-          &#8250;
-        </button>
-      </div>
-
-      <div class="flex flex-1 items-center gap-3 sm:max-w-xs">
-        <span data-np-page-counter class="np-sans shrink-0 text-[0.66rem] font-bold uppercase tracking-[0.1em] text-[#a9a59d] tabular-nums">
-          Cover
-        </span>
-        <div class="relative h-[2px] flex-1 overflow-hidden bg-[#5c5b58]/55">
-          <div
-            data-np-progress-bar
-            class="h-full w-full origin-left scale-x-0 bg-[#e0dcd3]"
-          ></div>
-        </div>
-      </div>
-    </footer>
   </div>
 </section>
 
@@ -901,12 +806,6 @@ function plateBorderClass(plate: 'cyan' | 'magenta' | 'yellow'): string {
     display: inline-block;
   }
 
-  .np-page-num[aria-current='page'] {
-    background-color: #e0dcd3;
-    border-color: #e0dcd3;
-    color: #252628;
-  }
-
   .np-term {
     position: relative;
     display: inline-block;
@@ -989,7 +888,7 @@ function plateBorderClass(plate: 'cyan' | 'magenta' | 'yellow'): string {
 <script>
   import gsap from 'gsap';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
-  import { newspaperMeta, portfolioProjects } from '../data/projects';
+  import { portfolioProjects } from '../data/projects';
   import { getLenis } from '../scripts/smoothScroll';
 
   gsap.registerPlugin(ScrollTrigger);
@@ -1023,43 +922,17 @@ function plateBorderClass(plate: 'cyan' | 'magenta' | 'yellow'): string {
     const centerSpine = document.querySelector<HTMLElement>('[data-np-center-spine]');
     const leftThickness = document.querySelector<HTMLElement>('[data-np-left-thickness]');
     const rightThickness = document.querySelector<HTMLElement>('[data-np-right-thickness]');
-    const progressBar = document.querySelector<HTMLElement>('[data-np-progress-bar]');
-    const runningHeader = document.querySelector<HTMLElement>('[data-np-running-header]');
-    const pageCounter = document.querySelector<HTMLElement>('[data-np-page-counter]');
-    const scrollHint = document.querySelector<HTMLElement>('[data-np-scroll-hint]');
     const liveRegion = document.querySelector<HTMLElement>('[data-np-live-region]');
-    const motionToggle = document.querySelector<HTMLButtonElement>('[data-np-motion-toggle]');
-    const motionLabel = document.querySelector<HTMLElement>('[data-np-motion-label]');
-    const dateEl = document.querySelector<HTMLElement>('[data-np-live-date]');
 
     if (!section || !pinStage || !bookEl || !turnStage || !curlPivot) return;
-
-    if (dateEl) {
-      dateEl.textContent = new Date().toLocaleDateString('en-US', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      });
-    }
 
     const pageEls = Array.from(section.querySelectorAll<HTMLElement>('[data-np-page]'));
     const totalPages = pageEls.length;
     const totalTurns = Math.max(1, totalPages - 1);
-    const pageButtons = Array.from(section.querySelectorAll<HTMLButtonElement>('[data-np-page-btn]'));
     const goPageTriggers = Array.from(section.querySelectorAll<HTMLElement>('[data-np-go-page]'));
-    const prevBtn = section.querySelector<HTMLButtonElement>('[data-np-prev-btn]');
-    const nextBtn = section.querySelector<HTMLButtonElement>('[data-np-next-btn]');
 
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let storedPref: string | null = null;
-    try {
-      storedPref = window.sessionStorage.getItem('samarth-times-motion');
-    } catch {
-      storedPref = null;
-    }
-
-    let motionEnabled = !prefersReduced && storedPref !== 'off';
+    const motionEnabled = !prefersReduced;
     const cleanups: Array<() => void> = [];
 
     // Scratch canvas used ONLY to snapshot the live video's current frame into CSS variable (--np-vid-N)
@@ -1255,31 +1128,6 @@ function plateBorderClass(plate: 'cyan' | 'magenta' | 'yellow'): string {
       }
     }
 
-    function updateUiIndicators(activeIdx: number, rawProgress: number) {
-      const clampedIdx = Math.max(0, Math.min(totalPages - 1, activeIdx));
-      if (runningHeader) {
-        runningHeader.textContent = `${newspaperMeta.masthead} · ${getSpreadTitle(clampedIdx)}`;
-      }
-      if (pageCounter) {
-        pageCounter.textContent =
-          clampedIdx === 0
-            ? 'Cover'
-            : `${String(clampedIdx).padStart(2, '0')} / ${String(portfolioProjects.length).padStart(2, '0')}`;
-      }
-      if (progressBar) {
-        progressBar.style.transform = `scaleX(${Math.max(0, Math.min(1, rawProgress)).toFixed(4)})`;
-      }
-      if (scrollHint) {
-        scrollHint.style.opacity = clampedIdx === 0 && rawProgress < 0.06 ? '1' : '0';
-      }
-
-      pageButtons.forEach((btn, idx) => {
-        btn.setAttribute('aria-current', idx === clampedIdx ? 'page' : 'false');
-      });
-      if (prevBtn) prevBtn.disabled = clampedIdx <= 0;
-      if (nextBtn) nextBtn.disabled = clampedIdx >= totalPages - 1;
-    }
-
     function applyLandedPage(pageIdx: number) {
       const clamped = Math.max(0, Math.min(totalPages - 1, pageIdx));
       activeTurnFrom = -1;
@@ -1315,7 +1163,6 @@ function plateBorderClass(plate: 'cyan' | 'magenta' | 'yellow'): string {
       }
 
       updateBookPosition(clamped);
-      updateUiIndicators(clamped, clamped / totalTurns);
     }
 
     function renderTurnFrame(fromIdx: number, toIdx: number, frac: number) {
@@ -1378,7 +1225,6 @@ function plateBorderClass(plate: 'cyan' | 'magenta' | 'yellow'): string {
       }
 
       updateBookPosition(fromIdx + frac);
-      updateUiIndicators(frac < 0.5 ? fromIdx : toIdx, (fromIdx + frac) / totalTurns);
     }
 
     function applyScrollProgress(progress: number) {
@@ -1415,7 +1261,6 @@ function plateBorderClass(plate: 'cyan' | 'magenta' | 'yellow'): string {
           }
         });
         updateOverflowCues();
-        updateUiIndicators(1, 1);
         return;
       }
 
@@ -1480,25 +1325,10 @@ function plateBorderClass(plate: 'cyan' | 'magenta' | 'yellow'): string {
       }
     }
 
-    pageButtons.forEach((btn) => {
-      const onClick = () => navigateToPage(Number(btn.getAttribute('data-np-page-btn') || '0'));
-      btn.addEventListener('click', onClick);
-      cleanups.push(() => btn.removeEventListener('click', onClick));
-    });
-
     goPageTriggers.forEach((el) => {
       const onClick = () => navigateToPage(Number(el.getAttribute('data-np-go-page') || '0'));
       el.addEventListener('click', onClick);
       cleanups.push(() => el.removeEventListener('click', onClick));
-    });
-
-    const onPrev = () => navigateToPage(currentLandedPage - 1);
-    const onNext = () => navigateToPage(currentLandedPage + 1);
-    prevBtn?.addEventListener('click', onPrev);
-    nextBtn?.addEventListener('click', onNext);
-    cleanups.push(() => {
-      prevBtn?.removeEventListener('click', onPrev);
-      nextBtn?.removeEventListener('click', onNext);
     });
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -1540,25 +1370,7 @@ function plateBorderClass(plate: 'cyan' | 'magenta' | 'yellow'): string {
 
     const syncMotionState = () => {
       section.setAttribute('data-work-motion', motionEnabled ? 'on' : 'off');
-      if (motionToggle) motionToggle.setAttribute('aria-pressed', motionEnabled ? 'true' : 'false');
-      if (motionLabel) motionLabel.textContent = motionEnabled ? 'Motion: On' : 'Motion: Off';
     };
-
-    if (motionToggle) {
-      const onToggleMotion = () => {
-        motionEnabled = !motionEnabled;
-        try {
-          window.sessionStorage.setItem('samarth-times-motion', motionEnabled ? 'on' : 'off');
-        } catch {
-          // ignore
-        }
-        syncMotionState();
-        setupScrollTriggerPin();
-        ScrollTrigger.refresh();
-      };
-      motionToggle.addEventListener('click', onToggleMotion);
-      cleanups.push(() => motionToggle.removeEventListener('click', onToggleMotion));
-    }
 
     // Build curl clones once cleanly right after mount, never during scroll!
     prebuildCurlRig();
