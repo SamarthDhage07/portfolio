@@ -154,31 +154,34 @@ const displayChars = 'SAMARTH'.split('');
     ></canvas>
   </div>
 
-  {/* Right-middle floating liquid swap button to interchange Scene A <-> Scene B */}
+  {/* Right-middle floating white swap pill to interchange Scene A <-> Scene B */}
   <button
     type="button"
     data-hero-swap
     aria-pressed="false"
-    aria-label="Swap hero scene"
+    aria-label="Click me to swap hero scene"
     title="Switch hero scene"
-    class="group absolute right-3 top-1/2 z-[28] flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-[#121212]/65 text-white shadow-[0_8px_28px_rgba(0,0,0,0.42)] backdrop-blur-md transition duration-300 hover:scale-105 hover:border-[#8eb2ff]/80 hover:bg-[#121212]/88 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8eb2ff] sm:right-5 sm:h-12 sm:w-12 md:right-7"
+    class="group absolute right-3 top-1/2 z-[28] flex h-10 -translate-y-1/2 cursor-pointer items-center gap-2 rounded-full border border-black/15 bg-white px-3.5 text-[#121212] shadow-[0_8px_28px_rgba(0,0,0,0.32)] transition duration-300 hover:scale-105 hover:bg-neutral-100 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8eb2ff] sm:right-5 sm:h-11 sm:px-4 md:right-7"
   >
     <svg
       data-hero-swap-icon
       viewBox="0 0 24 24"
-      width="19"
-      height="19"
+      width="17"
+      height="17"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.9"
+      stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
-      class="pointer-events-none transition-transform duration-500 ease-out"
+      class="pointer-events-none shrink-0 transition-transform duration-500 ease-out"
     >
       <path d="M7 16V4m0 0L3 8m4-4 4 4" />
       <path d="M17 8v12m0 0 4-4m-4 4-4-4" />
     </svg>
+    <span class="pointer-events-none whitespace-nowrap font-author text-xs font-semibold uppercase tracking-[0.06em] sm:text-[13px]">
+      Click me
+    </span>
   </button>
 
   {/* Subtle darkening scrim as the dark About sheet slides over the Hero */}
