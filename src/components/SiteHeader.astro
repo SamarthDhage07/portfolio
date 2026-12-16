@@ -92,7 +92,11 @@ import { siteContent } from '../data/content';
                 style={`--item-index: ${idx + 1};`}
               >
                 <c-hover-link class="c-hover-link" data-state="bottom">
-                  <a href={item.href} data-menu-nav-link>
+                  <a
+                    href={item.href}
+                    data-menu-nav-link
+                    data-astro-prefetch={item.href.startsWith('/#') ? undefined : 'load'}
+                  >
                     {item.label}
                   </a>
                 </c-hover-link>

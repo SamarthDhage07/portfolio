@@ -7,6 +7,8 @@ import { siteContent } from '../data/content';
   title={`The Times of Samarth — ${siteContent.meta.ownerName} Resume`}
   description="Monochrome newspaper resume of Samarth Dhage — Computer Science undergraduate at VIT Pune, full-stack developer, and hackathon builder."
   showScrollLine={false}
+  showPreloader={false}
+  loadGoogleFonts={false}
 >
   <section
     data-resume-page
@@ -15,6 +17,7 @@ import { siteContent } from '../data/content';
     <div class="resume-toolbar mx-auto mb-5 flex w-full max-w-[210mm] flex-wrap items-center justify-between gap-3">
       <a
         href="/"
+        data-astro-prefetch
         class="inline-flex items-center gap-2 rounded-[4px] border border-white/25 bg-[#252628] px-3.5 py-1.5 font-author text-xs font-semibold uppercase tracking-[0.1em] text-neutral-100 transition-colors hover:border-[#8eb2ff] hover:bg-[#8eb2ff] hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8eb2ff]"
       >
         <span aria-hidden="true">&#8592;</span>
