@@ -20,8 +20,15 @@ import { motionConfig } from '../config/motion';
 
   document.addEventListener('astro:before-preparation', (ev: Event) => {
     if (!wipe || reduced.matches) return;
-    const navEvent = ev as Event & { loader?: () => Promise<void> };
+    const navEvent = ev as Event & { to?: URL; from?: URL; loader?: () => Promise<void> };
     if (!navEvent.loader) return;
+
+    const toPath = navEvent.to?.pathname;
+    const fromPath = navEvent.from?.pathname ?? location.pathname;
+    if (toPath === '/resume' || fromPath === '/resume') {
+      isTransitioning = false;
+      return;
+    }
 
     const origLoader = navEvent.loader;
     isTransitioning = true;

@@ -13,12 +13,16 @@ interface Props {
   title?: string;
   description?: string;
   showScrollLine?: boolean;
+  showPreloader?: boolean;
+  loadGoogleFonts?: boolean;
 }
 
 const {
   title = siteContent.meta.siteTitle,
   description = siteContent.meta.description,
   showScrollLine = true,
+  showPreloader = true,
+  loadGoogleFonts = true,
 } = Astro.props;
 ---
 
@@ -52,17 +56,23 @@ const {
       type="font/woff2"
       crossorigin
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Anton&family=Bodoni+Moda:opsz,wght@6..96,700;6..96,900&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400&family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=Playfair+Display:ital,wght@0,600..800;1,600..700&display=swap"
-    />
+    {
+      loadGoogleFonts && (
+        <>
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+          <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Anton&family=Bodoni+Moda:opsz,wght@6..96,700;6..96,900&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400&family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=Playfair+Display:ital,wght@0,600..800;1,600..700&display=swap"
+          />
+        </>
+      )
+    }
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <ClientRouter />
   </head>
   <body class="bg-neutral-100 text-neutral-900 selection:bg-[#3a1fff] selection:text-neutral-100">
-    <Preloader />
+    {showPreloader && <Preloader />}
     <PageWipe />
 
     <a href="#page-main" class="skip-link">Skip to content</a>

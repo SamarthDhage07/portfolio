@@ -275,4 +275,11 @@ const cfg = motionConfig.preloader;
       requestAnimationFrame(step);
     });
   })();
+
+  document.addEventListener('astro:after-swap', () => {
+    if (window.__samarthPreloaderDone) {
+      document.getElementById('site-preloader')?.remove();
+      document.documentElement.classList.remove('is-loading');
+    }
+  });
 </script>

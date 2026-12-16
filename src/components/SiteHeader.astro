@@ -92,7 +92,11 @@ import { siteContent } from '../data/content';
                 style={`--item-index: ${idx + 1};`}
               >
                 <c-hover-link class="c-hover-link" data-state="bottom">
-                  <a href={item.href} data-menu-nav-link>
+                  <a
+                    href={item.href}
+                    data-menu-nav-link
+                    data-astro-prefetch={item.href.startsWith('/#') ? undefined : 'load'}
+                  >
                     {item.label}
                   </a>
                 </c-hover-link>
@@ -436,7 +440,7 @@ import { siteContent } from '../data/content';
     visibility: visible;
     transform: translate(0);
     transition-duration: var(--menu-open-duration);
-    height: min(26.5rem, calc(100svh - 7rem));
+    height: min(29.5rem, calc(100svh - 7rem));
     min-height: 18rem;
     overflow-y: auto;
     padding-bottom: 0.75rem;

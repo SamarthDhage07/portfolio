@@ -91,6 +91,7 @@ export const siteContent = {
       { label: 'WORK', href: '/#work' },
       { label: 'ACHIEVEMENTS', href: '/#achievements' },
       { label: 'HOBBY', href: '/#hobby' },
+      { label: 'RESUME', href: '/resume' },
       { label: 'CONTACT', href: '/#contact' },
     ],
   },

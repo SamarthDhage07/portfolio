@@ -1,0 +1,626 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteContent } from '../data/content';
+---
+
+<BaseLayout
+  title={`The Times of Samarth — ${siteContent.meta.ownerName} Resume`}
+  description="Monochrome newspaper resume of Samarth Dhage — Computer Science undergraduate at VIT Pune, full-stack developer, and hackathon builder."
+  showScrollLine={false}
+  showPreloader={false}
+  loadGoogleFonts={false}
+>
+  <section
+    data-resume-page
+    class="resume-stage relative min-h-screen bg-[#1f1f1f] px-site-margin pt-24 pb-section-high sm:pt-28"
+  >
+    <div class="resume-toolbar mx-auto mb-5 flex w-full max-w-[210mm] flex-wrap items-center justify-between gap-3">
+      <a
+        href="/"
+        data-astro-prefetch
+        class="inline-flex items-center gap-2 rounded-[4px] border border-white/25 bg-[#252628] px-3.5 py-1.5 font-author text-xs font-semibold uppercase tracking-[0.1em] text-neutral-100 transition-colors hover:border-[#8eb2ff] hover:bg-[#8eb2ff] hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8eb2ff]"
+      >
+        <span aria-hidden="true">&#8592;</span>
+        <span>Back to Portfolio</span>
+      </a>
+
+      <button
+        type="button"
+        data-resume-print
+        class="inline-flex cursor-pointer items-center gap-2 rounded-[4px] border border-white/25 bg-neutral-100 px-3.5 py-1.5 font-author text-xs font-semibold uppercase tracking-[0.1em] text-neutral-900 transition-colors hover:border-[#8eb2ff] hover:bg-[#8eb2ff] hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8eb2ff]"
+      >
+        <span>Print / Save PDF</span>
+      </button>
+    </div>
+
+    <div class="resume-sheet-wrap">
+      <section class="page" aria-label="Samarth Dhage Resume">
+        <div class="page-content">
+          <!-- MASTHEAD -->
+          <header class="masthead">
+            <div class="edition-strip">
+              <span class="edition-badge">PUNE EDITION • VIT PUNE</span>
+              <span>B.TECH COMPUTER SCIENCE • SECOND YEAR</span>
+              <span>MONOCHROME PRESS</span>
+            </div>
+            <h1 class="masthead-title">THE TIMES OF SAMARTH</h1>
+            <p class="masthead-tagline">
+              Engineering Practical Software Systems, Offline Hardware &amp; Applied AI from VIT Pune
+            </p>
+            <div class="contact-bar">
+              <strong>SAMARTH DHAGE</strong> | +91-7499293341 | dhagesamarth2027@gmail.com |
+              linkedin.com/in/samarth-dhage-72a934382 | github.com/SamarthDhage07
+            </div>
+          </header>
+
+          <!-- LEAD EDITORIAL: ABOUT -->
+          <div class="section-banner">
+            <h2>Lead Front-Page Editorial • About</h2>
+            <span class="section-kicker-label">Campus &amp; Systems Desk</span>
+          </div>
+          <h3 class="lead-headline">
+            Second-Year VIT Pune Coder Builds Offline NFC Medical ID, Serves 2,400+ Students
+          </h3>
+          <p class="byline">By Samarth Dhage — Vishwakarma Institute of Technology, Pune</p>
+          <p class="body-copy">
+            Computer Science undergraduate at Vishwakarma Institute of Technology, Pune, passionate about software engineering, full-stack development, and problem-solving. I enjoy building practical solutions through technology, exploring AI-driven applications, and continuously improving my skills in data structures and algorithms. Beyond coding, I am involved in technical leadership, hackathons, and collaborative projects, and I am eager to take on challenges and turn ideas into impactful products.
+          </p>
+
+          <!-- HACKATHON WINS & ACHIEVEMENTS -->
+          <div class="bulletin-box">
+            <h3>Hackathon Wins &amp; Achievements — Podium Bulletin</h3>
+            <ul class="press-list">
+              <li>
+                <strong>First Runner-Up, Incubex &#39;26 — MIT World Peace University, Pune (2026):</strong> Project: <strong>Patient-Tap</strong> (offline NFC emergency medical ID), built by a team of 6.
+              </li>
+              <li>
+                <strong>Second Runner-Up, Cadamble 2026 — National 24-Hour Hackathon, Navi Mumbai (2026):</strong> Placed 3rd among 250+ registered teams with <strong>Patient-Tap</strong>.
+              </li>
+            </ul>
+          </div>
+
+          <!-- PROJECTS: HEADLINE STORIES -->
+          <div class="section-banner">
+            <h2>Headline Stories • Featured Projects</h2>
+            <span class="section-kicker-label">Engineering Desk</span>
+          </div>
+
+          <article class="story-entry">
+            <div class="story-meta">
+              <span class="year-tag">2026</span> CESAC Student Achievement Platform • cesac.in
+            </div>
+            <h3 class="story-headline">
+              Campus Portal Hits 2,00,000 Views as 2,400 VIT Students Log 11,000 Verified Records
+            </h3>
+            <p class="story-deck">
+              Official verification platform for the Computer Engineering Student Activities Committee at VIT Pune
+            </p>
+            <p class="story-stack"><strong>Stack:</strong> Next.js, React, TypeScript, Tailwind CSS</p>
+            <p class="body-copy">
+              Developed the official platform for the Computer Engineering Student Activities Committee at VIT Pune, where students submit certifications, internships, competitions, patents and publications for faculty verification. Platform now serves 2,400 registered students with 11,000 submitted records and 2,00,000 page views.
+            </p>
+          </article>
+
+          <article class="story-entry">
+            <div class="story-meta">
+              <span class="year-tag">2026</span> Patient-Tap - NFC Emergency Medical ID • patient-tap.shop
+            </div>
+            <h3 class="story-headline">
+              First Responders Read Critical Medical Data in Seconds With Zero Network
+            </h3>
+            <p class="story-deck">
+              Wearable NFC emergency medical card encrypted within 504 bytes of tag memory
+            </p>
+            <p class="story-stack"><strong>Stack:</strong> Flutter, Dart, TypeScript, Supabase</p>
+            <p class="body-copy">
+              Built an encrypted medical ID on a wearable NFC card so first responders can read allergies, medications and critical history in seconds, with no network. Fit AES-256-GCM encryption into the 504 bytes available on an NFC tag; won podium places at Incubex &#39;26 and Cadamble 2026.
+            </p>
+          </article>
+
+          <article class="story-entry">
+            <div class="story-meta">
+              <span class="year-tag">2026</span> IEEE CIS - Technical Club Website • Web Development Head
+            </div>
+            <h3 class="story-headline">
+              IEEE CIS Chapter Launches New Digital Hub Under Web Development Head
+            </h3>
+            <p class="story-deck">
+              Responsive chapter portal for IEEE Computational Intelligence Society at VIT Pune
+            </p>
+            <p class="story-stack"><strong>Stack:</strong> React.js, Next.js, Tailwind CSS, Supabase</p>
+            <p class="body-copy">
+              Developed a responsive website for the IEEE Computational Intelligence Society student chapter at VIT Pune to showcase events, announcements, and club activities. Contributed to modern UI/UX design, interactive components, and website development while serving as Web Development Head.
+            </p>
+          </article>
+
+          <!-- RESEARCH & DEEP DIVES: SPECIAL DISPATCHES -->
+          <div class="section-banner">
+            <h2>Special Dispatches • Research &amp; Deep Dives</h2>
+            <span class="section-kicker-label">Applied AI &amp; Systems</span>
+          </div>
+
+          <article class="story-entry">
+            <div class="story-meta">
+              <span class="year-tag">2026</span> Margadarshak AI Mentorship Platform (Concept)
+            </div>
+            <h3 class="story-headline">
+              AI Mentorship Network Connects JEE &amp; MHT-CET Aspirants Across Maharashtra
+            </h3>
+            <p class="story-stack"><strong>Stack:</strong> Next.js, Node.js, MongoDB, Firebase, Gemini</p>
+            <p class="body-copy">
+              Designed a platform concept to connect JEE and MHT-CET aspirants with college students and mentors across Maharashtra, with AI-based academic and career guidance, mentor discovery, college-specific networking, and a gamified points-based leaderboard.
+            </p>
+          </article>
+
+          <article class="story-entry">
+            <div class="story-meta">
+              <span class="year-tag">2026</span> SatQuery AI - Vision-Language Remote Sensing • ISRO PS 26167
+            </div>
+            <h3 class="story-headline">
+              Plain-Language Queries Unlock Optical and SAR Satellite Imagery Analysis
+            </h3>
+            <p class="story-stack"><strong>Stack:</strong> Next.js, Vision-Language Models</p>
+            <p class="body-copy">
+              Designed an assistant where a plain-language question selects the analysis pipeline for optical, SAR or two-date image pairs, returning visual evidence and a confidence score (ISRO problem statement 26167).
+            </p>
+          </article>
+
+          <article class="story-entry">
+            <div class="story-meta">
+              <span class="year-tag">2026</span> AbyssGuard - Marine Debris from Side-Scan Sonar • MoES / NIOT PS 26057
+            </div>
+            <h3 class="story-headline">
+              Onboard Sonar Pipeline Maps Subsea Hazards Without Cloud Link
+            </h3>
+            <p class="story-stack"><strong>Stack:</strong> Next.js, YOLO11-seg</p>
+            <p class="body-copy">
+              Designed an onboard pipeline that converts raw sonar logs into geotagged hazard reports with confidence scores, validated by physics filters (CFAR, shadow geometry) and running with no cloud link (MoES / NIOT problem statement 26057).
+            </p>
+          </article>
+
+          <!-- EDUCATION GAZETTE -->
+          <div class="section-banner">
+            <h2>Education Gazette • Academic Record</h2>
+            <span class="section-kicker-label">Chronicle</span>
+          </div>
+
+          <table class="gazette-table">
+            <thead>
+              <tr>
+                <th scope="col">Institution</th>
+                <th scope="col">Qualification &amp; Score</th>
+                <th scope="col">Year</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Vishwakarma Institute of Technology, Pune</strong></td>
+                <td>B.Tech in Computer Science — <strong>CGPA: 8.9</strong></td>
+                <td>2025-2029</td>
+              </tr>
+              <tr>
+                <td><strong>NMC, Jalgaon</strong></td>
+                <td>12th Percentage: <strong>82.67%</strong></td>
+                <td>2026</td>
+              </tr>
+              <tr>
+                <td><strong>Vivekanand Pratishthan English Medium School, Jalgaon</strong></td>
+                <td>10th Percentage: <strong>93.40%</strong></td>
+                <td>2026</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- TECHNICAL SKILLS CLASSIFIEDS -->
+          <div class="section-banner">
+            <h2>Technical Skills Classifieds</h2>
+            <span class="section-kicker-label">Stack Specifications</span>
+          </div>
+
+          <table class="gazette-table">
+            <thead>
+              <tr>
+                <th scope="col">Category</th>
+                <th scope="col">Technologies &amp; Tools</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Languages</strong></td>
+                <td>TypeScript, JavaScript, Python, Java, C, Dart, SQL</td>
+              </tr>
+              <tr>
+                <td><strong>Frameworks</strong></td>
+                <td>React, Next.js, Node.js, Express, FastAPI, Flask, Flutter, Tailwind CSS</td>
+              </tr>
+              <tr>
+                <td><strong>Databases</strong></td>
+                <td>PostgreSQL, Supabase, MongoDB, Firebase, MySQL</td>
+              </tr>
+              <tr>
+                <td><strong>AI/ML</strong></td>
+                <td>Gemini API, scikit-learn, pandas, NumPy</td>
+              </tr>
+              <tr>
+                <td><strong>DevOps &amp; Tools</strong></td>
+                <td>Git, GitHub, GitHub Actions, Vercel</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- BEYOND CODE -->
+          <div class="bulletin-box">
+            <h3>Beyond Code • Leadership, Sports &amp; Culture Desk</h3>
+            <ul class="press-list">
+              <li>
+                <strong>Competitive Programming Head, IEEE CIS - VIT Pune</strong> — Solved <strong>150+ LeetCode problems</strong>
+              </li>
+              <li>
+                <strong>State-level volleyball player</strong> • <strong>Sketch artist</strong> • <strong>Guitarist</strong>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <footer class="page-footer">
+          <span>THE TIMES OF SAMARTH • SAMARTH DHAGE RESUME</span>
+          <span>MONOCHROME PRESS EDITION</span>
+        </footer>
+      </section>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  @page {
+    size: 210mm 297mm;
+    margin: 0;
+  }
+
+  .resume-sheet-wrap {
+    margin: 0 auto;
+    max-width: 1160px;
+    font-family: 'Georgia', 'Times New Roman', serif;
+    color: #111111;
+  }
+
+  .page {
+    width: 100%;
+    max-width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto 12px auto;
+    padding: 12mm 14mm 10mm 14mm;
+    background-color: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+  }
+
+  .page-content {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .page-content > * + * {
+    margin-top: 20px;
+  }
+
+  .page-content > :is(h1, h2, h3, h4) + * {
+    margin-top: 8px;
+  }
+
+  .page-footer {
+    flex-shrink: 0;
+    margin-top: 24px;
+    padding-top: 4mm;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 8.5pt;
+    color: #4a4a4a;
+    font-family: 'Courier New', monospace;
+    border-top: 2px double #000000;
+  }
+
+  /* Monochrome Newspaper Typography & Structure */
+  .masthead {
+    border-bottom: 3px double #000000;
+    padding-bottom: 8px;
+    margin-bottom: 12px !important;
+  }
+
+  .edition-strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Courier New', monospace;
+    font-size: 9.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-bottom: 1px solid #000000;
+    padding-bottom: 4px;
+    margin-bottom: 6px;
+  }
+
+  .edition-badge {
+    background-color: #000000;
+    color: #ffffff;
+    padding: 2px 6px;
+  }
+
+  .masthead-title {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-size: 22pt;
+    font-weight: 900;
+    text-transform: uppercase;
+    text-align: center;
+    letter-spacing: 0.8px;
+    line-height: 1.05;
+    margin: 4px 0;
+    color: #000000;
+  }
+
+  .masthead-tagline {
+    text-align: center;
+    font-style: italic;
+    font-size: 10pt;
+    color: #262626;
+    margin: 2px 0 6px 0;
+  }
+
+  .contact-bar {
+    border-top: 1px solid #000000;
+    padding-top: 5px;
+    text-align: center;
+    font-family: 'Courier New', monospace;
+    font-size: 9.5pt;
+    color: #000000;
+    overflow-wrap: anywhere;
+  }
+
+  .section-banner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+    border-top: 2px solid #000000;
+    border-bottom: 1px solid #000000;
+    padding: 3px 0;
+    margin-bottom: 8px;
+  }
+
+  .section-banner h2 {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-size: 13pt;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 0;
+    color: #000000;
+  }
+
+  .section-kicker-label {
+    font-family: 'Courier New', monospace;
+    font-size: 9.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #333333;
+  }
+
+  .lead-headline {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-size: 15pt;
+    font-weight: 900;
+    text-transform: uppercase;
+    line-height: 1.2;
+    margin: 0 0 4px 0;
+    color: #000000;
+  }
+
+  .byline {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-style: italic;
+    font-size: 9.5pt;
+    color: #333333;
+    margin: 0 0 6px 0;
+  }
+
+  p.body-copy {
+    font-size: 11pt;
+    line-height: 1.5;
+    margin: 0 0 8px 0;
+    text-align: justify;
+    color: #111111;
+  }
+
+  .story-entry {
+    border-bottom: 1px solid #cccccc;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+  }
+
+  .story-entry:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+  }
+
+  .story-meta {
+    font-family: 'Courier New', monospace;
+    font-size: 9.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #000000;
+    margin-bottom: 2px;
+  }
+
+  .story-meta .year-tag {
+    background-color: #000000;
+    color: #ffffff;
+    padding: 1px 5px;
+    margin-right: 6px;
+  }
+
+  .story-headline {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-size: 12pt;
+    font-weight: 900;
+    text-transform: uppercase;
+    line-height: 1.25;
+    margin: 2px 0 3px 0;
+    color: #000000;
+  }
+
+  .story-deck {
+    font-style: italic;
+    font-size: 10pt;
+    color: #262626;
+    border-left: 3px solid #000000;
+    padding-left: 7px;
+    margin: 2px 0 4px 0;
+  }
+
+  .story-stack {
+    font-family: 'Courier New', monospace;
+    font-size: 9.5pt;
+    color: #222222;
+    margin: 0 0 4px 0;
+  }
+
+  .bulletin-box {
+    border: 1.5px solid #000000;
+    background-color: #fafafa;
+    padding: 8px 10px;
+  }
+
+  .bulletin-box h3 {
+    font-family: 'Courier New', monospace;
+    font-size: 11pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    border-bottom: 1px solid #000000;
+    padding-bottom: 3px;
+    margin: 0 0 6px 0;
+    color: #000000;
+  }
+
+  ul.press-list {
+    margin: 0;
+    padding-left: 16px;
+    font-size: 11pt;
+    line-height: 1.5;
+    list-style-type: disc;
+  }
+
+  ul.press-list li {
+    margin-bottom: 4px;
+  }
+
+  table.gazette-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10pt;
+    line-height: 1.4;
+  }
+
+  table.gazette-table thead th {
+    background-color: #000000;
+    color: #ffffff;
+    font-family: 'Courier New', monospace;
+    font-size: 9.5pt;
+    text-transform: uppercase;
+    text-align: left;
+    padding: 5px 8px;
+    border: 1px solid #000000;
+  }
+
+  table.gazette-table tbody td {
+    padding: 5px 8px;
+    border: 1px solid #000000;
+    vertical-align: top;
+    color: #111111;
+  }
+
+  table.gazette-table tbody tr:nth-child(even) {
+    background-color: #f5f5f5;
+  }
+
+  @media screen and (max-width: 600px) {
+    .page {
+      min-height: auto;
+      margin: 0 auto 8px auto;
+      border: none;
+      padding: 16px 18px;
+    }
+
+    .masthead-title {
+      font-size: 18pt;
+    }
+
+    p.body-copy {
+      text-align: left;
+    }
+  }
+
+  @media print {
+    :global(html),
+    :global(body) {
+      padding: 0 !important;
+      margin: 0 !important;
+      background: #ffffff !important;
+    }
+
+    :global(.c-menu-header),
+    :global(#scroll-line-host > footer),
+    :global(.grain),
+    :global(#page-wipe),
+    :global([data-bg-audio-root]),
+    :global(.skip-link),
+    .resume-toolbar {
+      display: none !important;
+    }
+
+    .resume-stage {
+      padding: 0 !important;
+      margin: 0 !important;
+      min-height: 0 !important;
+      background: #ffffff !important;
+    }
+
+    .page,
+    .page * {
+      box-shadow: none !important;
+      text-shadow: none !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .page {
+      width: 210mm;
+      max-width: 210mm;
+      min-height: 0;
+      margin: 0 auto;
+      border: none;
+    }
+  }
+</style>
+
+<script>
+  function initResumePage() {
+    const printBtn = document.querySelector<HTMLButtonElement>('[data-resume-print]');
+    if (!printBtn || printBtn.dataset.bound === 'true') return;
+    printBtn.dataset.bound = 'true';
+    printBtn.addEventListener('click', () => {
+      window.print();
+    });
+  }
+
+  document.addEventListener('astro:page-load', initResumePage);
+</script>
